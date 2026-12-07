@@ -65,6 +65,12 @@ complicada.
 - Antes de adicionar uma biblioteca, confira se ela não exige rede, Google Play Services ou a permissão INTERNET.
 - Nada de fontes ou ícones baixáveis (Downloadable Fonts dependem de rede/Play Services): tudo vai embutido no APK.
 - Ícones: importe só os Material Symbols usados, como vector drawables. Não use `material-icons-extended`.
+- **Compose BOM fixado em `2026.09.00`** (Compose 1.12): a partir do `2026.11.01` o Compose exige `compileSdk` 37.1,
+  que ainda não está instalado. Subir o BOM junto com o `compileSdk`.
+- **Room 2.8.x** (pacote `androidx.room`). O Room 3 (`androidx.room3`) já é estável; migrar é trocar pacote e
+  artefatos, sem mudar o schema.
+- `kotlinx-coroutines-android` é declarado explicitamente para alinhar a versão do app com a do `coroutines-test`
+  (versões diferentes quebram os testes instrumentados com `NoSuchMethodError`).
 
 ## 4. Arquitetura
 
@@ -75,7 +81,7 @@ UI (Compose)  →  ViewModel  →  Domínio (Kotlin puro)  →  Dados (Repositor
 ```
 
 - **UI:** cada tela tem um composable *stateful* (recebe o ViewModel) e uma sobrecarga *stateless* que recebe
-  `UiState` + callbacks. Previews e testes de UI usam a versão stateless. (O `MainScreen` atual já segue esse padrão.)
+  `UiState` + callbacks. Previews e testes de UI usam a versão stateless (ex.: `RoutinesScreen`).
 - **ViewModel:** expõe `StateFlow<XUiState>` via `stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), …)`.
   Eventos da UI são funções públicas. Nunca guarda `Context` nem referências a Views.
 - **Domínio:** regras de negócio em Kotlin puro, sem imports `android.*`: progressão, codec do código de
@@ -83,6 +89,11 @@ UI (Compose)  →  ViewModel  →  Domínio (Kotlin puro)  →  Dados (Repositor
 - **Dados:** repositórios são `interface` + implementação (`DefaultXRepository`). Leituras retornam `Flow`, escritas
   são `suspend`. Entidades Room **nunca** saem da camada de dados: o repositório converte Entity ↔ modelo de domínio.
 - **Dispatchers** são injetados (qualificadores `@IoDispatcher`, `@DefaultDispatcher`) para permitir testes.
+  Trabalho que não pertence a uma tela (ex.: seed do catálogo) roda no `@ApplicationScope`.
+- **Texto digitado** (ex.: busca) fica num estado local da UI (`rememberSaveable`) e é repassado ao ViewModel; ligar o
+  `TextField` direto a um `StateFlow` causa atraso e perda de caracteres.
+- **Assisted injection** para ViewModels que recebem o ID da tela:
+  `hiltViewModel<XViewModel, XViewModel.Factory> { it.create(id) }` (ex.: `RoutineEditorViewModel`).
 
 ### Navegação (Navigation 3)
 
@@ -90,28 +101,34 @@ UI (Compose)  →  ViewModel  →  Domínio (Kotlin puro)  →  Dados (Repositor
 - Argumentos de navegação levam só IDs, nunca objetos inteiros.
 - O `NavDisplay` deve usar `rememberSaveableStateHolderNavEntryDecorator()` e
   `rememberViewModelStoreNavEntryDecorator()`, para que cada entrada da pilha tenha seu próprio ViewModel.
+- Barra inferior com três abas: **Rotinas**, **Exercícios** e **Ajustes** (`navigation/IronFlowApp.kt`). Rotinas fica
+  sempre na base da pilha e no máximo uma outra aba por cima; a barra some nas telas internas.
+- Escolher um exercício para a rotina reaproveita a biblioteca (`ExercisePickerKey(dayId)` →
+  `ExercisesMode.Picker`): a tela grava a inclusão e volta, sem passar resultado pela navegação.
 
 ### Estrutura de pacotes (módulo único `:app`)
 
 ```
 com.example.ironflow/            ← trocar antes de publicar (ver §14)
-├── IronFlowApplication.kt       @HiltAndroidApp
-├── MainActivity.kt              @AndroidEntryPoint
-├── navigation/                  NavKeys e NavDisplay
+├── IronFlowApplication.kt       @HiltAndroidApp; dispara o AppInitializer (seed do catálogo)
+├── MainActivity.kt              @AndroidEntryPoint; aplica o tema escolhido nos ajustes
+├── navigation/                  NavKeys, NavDisplay e barra inferior (IronFlowApp)
 ├── core/
-│   ├── database/                IronFlowDatabase, DAOs, entities, migrations, seed
+│   ├── data/                    repositórios (interface + DefaultX) e ExerciseNameResolver
+│   ├── database/                IronFlowDatabase, DAOs, entities, migrations, seed (catálogo)
 │   ├── datastore/               preferências do usuário
 │   ├── model/                   modelos de domínio (data classes puras)
 │   ├── designsystem/            tema, cores, tipografia, componentes reutilizáveis
 │   ├── di/                      módulos Hilt
-│   └── util/                    unidades, formatação de números e datas
+│   ├── ui/                      rótulos de enums e formatação de carga/alvo para Compose
+│   └── util/                    unidades, formatação de números, normalização de busca
 ├── domain/
 │   ├── progression/             algoritmo de progressão automática
 │   └── sharecode/               codificação/decodificação do código de compartilhamento
 └── feature/
     ├── workout/                 sessão em andamento (registro de séries)
     ├── routines/                criar e editar planos e dias
-    ├── exercises/               biblioteca e exercícios personalizados
+    ├── exercises/               biblioteca, exercícios personalizados e escolha para a rotina
     ├── history/                 sessões passadas
     ├── timer/                   timer de descanso
     ├── share/                   telas de exportar/importar código
@@ -123,7 +140,10 @@ ficar lento ou as fronteiras se misturarem, as pastas `core/*` e `feature/*` vir
 
 ## 5. Modelo de dados
 
-### Entidades Room (proposta)
+### Entidades Room (schema 1, implementado)
+
+Todas as tabelas abaixo já existem no schema 1 (`app/schemas/`), inclusive as de sessão e séries, que ainda não
+têm DAO: assim o registro de treino chega sem migração.
 
 | Tabela | Campos principais |
 |---|---|
@@ -140,12 +160,22 @@ ficar lento ou as fronteiras se misturarem, as pastas `core/*` e `feature/*` vir
 - **Carga é armazenada em gramas, como inteiro** (`weight_g`). A conversão para kg ou lb acontece só na exibição e
   na entrada de dados, arredondando para o incremento da unidade. (proposta)
 - **Datas** são armazenadas como epoch millis (UTC) e formatadas no fuso local na UI.
-- **Exercícios pré-carregados** ficam num catálogo em Kotlin (`BuiltinExercises.kt`), com chave estável, ID numérico
-  estável para o código de compartilhamento e nome via string resource (`R.string.exercise_…`). O banco guarda só a
-  `builtin_key`; a UI resolve o nome traduzido pelo catálogo. Chaves e IDs **nunca** são renomeados nem reutilizados.
-- O seed dos exercícios pré-carregados é um *upsert* por `builtin_key` a cada versão do catálogo; ele nunca apaga
-  nem altera dados do usuário.
-- Exercícios usados em histórico não são apagados, só arquivados (`is_archived`).
+- **Exercícios pré-carregados** ficam num catálogo em Kotlin (`core/database/seed/BuiltinExercises.kt`, 52
+  exercícios), com chave estável, ID numérico estável para o código de compartilhamento e nome via string resource
+  (`R.string.exercise_…`, em `strings_exercises.xml`). O banco guarda só a `builtin_key`; o `ExerciseNameResolver`
+  resolve o nome traduzido pelo catálogo (os ViewModels usam o nome para busca e ordenação). Chaves e IDs **nunca**
+  são renomeados nem reutilizados; exercício novo entra no fim da lista com o próximo ID.
+- O seed dos exercícios pré-carregados é um *upsert* por `builtin_key` que roda na abertura do app quando
+  `BuiltinExercises.VERSION` muda (a versão gravada fica no DataStore). Ele nunca apaga nem altera dados do usuário,
+  nem desfaz o arquivamento.
+- Exercícios usados em histórico não são apagados, só arquivados (`is_archived`). Na UI, só os personalizados podem
+  ser editados ou arquivados; arquivar tira o exercício da biblioteca, mas rotinas que já o usam não mudam.
+- `muscle_group`, `equipment` e `set_entry.type` guardam o **nome da constante** do enum (`MuscleGroup`,
+  `Equipment`, `SetType`): nunca renomeie nem remova constantes. Valor desconhecido vira `OTHER` na leitura.
+- `routine.updated_at` é atualizado em toda mudança da rotina (dias, exercícios, alvos); a lista mostra as rotinas
+  mais recentes primeiro.
+- Apagar rotina ou dia apaga em cascata dias e exercícios da rotina; sessões passadas ficam (`routine_day_id` vira
+  nulo).
 - **Histórico de treinos fica só no aparelho** e não entra no código de compartilhamento.
 - **Sugestões de progressão não são persistidas**: são recalculadas a partir do histórico.
 
@@ -230,8 +260,8 @@ Base grafite neutra, um destaque frio de precisão ("Flow") e âmbar para sugest
 | `error` | padrão M3 | padrão M3 | Erros e ações destrutivas |
 
 - Os primários foram escolhidos para contraste AA (≥ 4,5:1) sobre o fundo de cada tema.
-- O esquema completo (containers, `on*`, superfícies) deve ser gerado no Material Theme Builder a partir dessas
-  cores e substituir a paleta de template atual em `ui/theme/Color.kt`.
+- O esquema completo (containers, `on*`, superfícies) está em `core/designsystem/theme/Color.kt`, derivado à mão
+  dessas cores. Pendente: regenerar no Material Theme Builder e conferir o contraste dos containers.
 - **Cor dinâmica (Material You) desligada**, para preservar a identidade.
 
 ### Tipografia
@@ -264,7 +294,11 @@ Ainda não definido (ver §14).
 - **Pastas de recurso (proposta):** `values/` em inglês (fallback para qualquer outro idioma) e `values-pt/` em
   português. Seletor de idioma por app (Android 13+) via `generateLocaleConfig`.
 - **Unidades:** kg e lb, configurável. Padrão pela região do aparelho (EUA → lb, demais → kg).
-- **Números e datas** formatados pelo locale ("62,5 kg" em pt-BR, "62.5 kg" em inglês).
+- **Números e datas** formatados pelo locale ("62,5 kg" em pt-BR, "62.5 kg" em inglês). Em composables, use
+  `currentLocale()` (`core/ui`), que lê `LocalLocale`; `Locale.getDefault()` não acompanha a troca de idioma e o lint
+  barra. Entre número e unidade use espaço inseparável (` `) nos strings.
+- **Plural com zero:** a regra de plural do português trata 0 como singular ("0 exercício"). Para contagens que podem
+  ser zero, use um texto próprio (ex.: `routine_exercises_none`, "Nenhum exercício").
 - Código, identificadores e nomes de arquivos em inglês; documentação do projeto em português.
 
 ## 10. Testes e qualidade
@@ -285,39 +319,49 @@ Ainda não definido (ver §14).
 ./gradlew assembleDebug              # APK de debug
 ```
 
+- Testes de ViewModel: crie o ViewModel **depois** do `MainDispatcherRule` (ex.: `by lazy`). Criado antes, o
+  `viewModelScope` cai no `Dispatchers.Default` e os testes ficam instáveis.
+- Fakes compartilhados ficam em `app/src/test/.../testing/` (`FakeRoutineRepository`, `FakeExerciseRepository`…).
+- O CI roda build, testes unitários e lint; os testes instrumentados rodam só localmente (emulador `Small_Phone`).
+
 ## 11. Convenções de código
 
 - Nomes: `XScreen`, `XViewModel`, `XUiState`, `XRepository` / `DefaultXRepository`, `XDao`, `XEntity`.
 - `UiState` como `sealed interface` (Loading / Success / Error) ou `data class` imutável.
 - Composables recebem `modifier: Modifier = Modifier` como primeiro parâmetro opcional.
 - Toda tela stateless tem `@Preview` em tema claro e escuro.
-- Indentação de 2 espaços (padrão da maioria dos arquivos atuais); `Theme.kt` ainda usa 4 e deve ser normalizado.
+- Indentação de 2 espaços.
 - Sem `!!` em código de produção; trate nulos explicitamente.
 
 ## 12. Estado atual e pendências conhecidas
 
-O projeto ainda é o template inicial (`MainScreen` com "Hello Android", `DataRepository` de exemplo). Uma revisão
-de 2026-12-02 encontrou:
+**Pronto (2026-12-07)**
+- Fundação: Hilt, Room (schema 1 completo), DataStore, tema da marca (claro/escuro), tipografia tabular, ícones
+  embutidos, pt-BR + inglês com seletor de idioma por app, CI (build, testes unitários e lint).
+- **Biblioteca de exercícios:** 52 pré-carregados, busca sem acento, filtro por grupo muscular, exercícios
+  personalizados (criar, editar, arquivar).
+- **Rotinas:** lista, criação, renomear/excluir, dias (adicionar, renomear, excluir), exercícios por dia com alvo
+  (séries, faixa de repetições, carga opcional, descanso) e reordenação.
+- **Ajustes:** unidade (kg/lb), tema (sistema/claro/escuro) e atalho para o idioma do app (Android 13+).
 
-**Bloqueiam o build**
-- [ ] O caminho do projeto contém "Área" (não-ASCII) e está no OneDrive. O AGP recusa o build. Mover para algo
+**Próximas funcionalidades do MVP**
+1. Registro de treino (sessão a partir de um dia da rotina ou livre; DAOs de `workout_session`, `session_exercise`,
+   `set_entry`).
+2. Progressão automática (`domain/progression/`), pré-preenchendo a sessão.
+3. Timer de descanso (depende da decisão em §14).
+4. Código de compartilhamento (`domain/sharecode/`; adicionar `kotlinx-serialization-protobuf`).
+
+**Pendências**
+- [ ] O caminho do projeto contém "Área" (não-ASCII) e está no OneDrive. O AGP recusa o build local. Mover para algo
       como `C:\dev\IronFlow`.
-- [ ] O AGP 9.0.1 não suporta `compileSdk 37`. Atualizar para **AGP 9.5.3 + Gradle 9.6.0** (testado: build, testes
-      unitários e lint passam).
-
-**Bugs**
-- [ ] `MainScreenTest` procura `"Hello $it!"`, mas o `Greeting` exibe `"Hello $name !"` (com espaço). O teste falha.
-- [ ] O segundo teste de `MainScreenViewModelTest` duplica o primeiro e nunca testa `Success`.
-- [ ] `gradlew` sem permissão de execução no git (`git update-index --chmod=+x gradlew`).
-
-**Ajustes**
-- [ ] `android:windowSoftInputMode` está no `<application>`; deve ir para o `<activity>`.
-- [ ] `backup_rules.xml` e `data_extraction_rules.xml` não estão referenciados no manifest.
-- [ ] `proguard-rules.pro` referenciado mas inexistente.
 - [ ] `applicationId`/`namespace` `com.example.ironflow` (a Play Store recusa `com.example`).
-- [ ] `.gitignore` sem `.kotlin/`; falta `.gitattributes` (`gradlew` com LF, `*.bat` com CRLF).
-- [ ] Dependências desatualizadas (Compose BOM, Kotlin, Navigation 3, Lifecycle, core, coroutines).
-- [ ] Adicionar Room, Hilt, KSP, DataStore e `kotlinx-serialization-protobuf` ao version catalog.
+- [ ] Regenerar o esquema de cores no Material Theme Builder (§8).
+- [ ] Ícone e logo do app (ainda o padrão do template).
+- [ ] Teste de migração com `MigrationTestHelper` quando existir o schema 2.
+
+Resolvidos na fundação: AGP 9.5.3 + Gradle 9.6.0, `gradlew` executável, testes quebrados do template (removidos),
+`windowSoftInputMode` no `<activity>`, regras de backup referenciadas, `proguard-rules.pro`, `.gitignore` e
+`.gitattributes`, dependências atualizadas (exceto o Compose BOM, ver §3).
 
 ## 13. Registro de decisões
 
@@ -341,6 +385,14 @@ de 2026-12-02 encontrou:
 | 16 | 2026-12-06 | Progressão dupla como algoritmo inicial | Simples, conhecido, explicável ao usuário | Proposta |
 | 17 | 2026-12-06 | Código: `IF1-` + Base64URL(Deflate(ProtoBuf) + CRC-32) | Compacto, versionado, detecta corrupção | Proposta |
 | 18 | 2026-12-06 | Paleta grafite + teal + âmbar; sem cor dinâmica | Coerente com a marca técnica | Proposta |
+| 19 | 2026-12-07 | Room 2.8 em vez do Room 3 | Room 3 é recente; migrar depois é só trocar o pacote | Proposta |
+| 20 | 2026-12-07 | Compose BOM fixado em 2026.09.00 | BOMs mais novos exigem `compileSdk` 37.1 | Proposta |
+| 21 | 2026-12-07 | Schema 1 já inclui sessão e séries | O registro de treino chega sem migração | Proposta |
+| 22 | 2026-12-07 | Barra inferior: Rotinas, Exercícios, Ajustes | Acesso direto com o polegar às três áreas do MVP | Proposta |
+| 23 | 2026-12-07 | Nome de exercício resolvido no ViewModel (`ExerciseNameResolver`) | Busca e ordenação pelo nome traduzido | Proposta |
+| 24 | 2026-12-07 | Só exercícios personalizados são editáveis/arquiváveis | Catálogo estável; chaves usadas no código de compartilhamento | Proposta |
+| 25 | 2026-12-07 | Alvo padrão ao adicionar exercício: 3 × 8–12, sem carga, descanso padrão | Ponto de partida comum de hipertrofia | Proposta |
+| 26 | 2026-12-07 | Novo dia sugere a próxima letra (A, B, C…) | Convenção de treinos A/B/C | Proposta |
 
 ## 14. Questões em aberto
 
@@ -349,8 +401,11 @@ de 2026-12-02 encontrou:
 - **Logo e ícone do app.**
 - **`minSdk`:** subir para 26 (recomendado: `java.time` nativo, < 1% dos aparelhos fica de fora) ou manter 24 com
   core library desugaring.
-- **Auto Backup do Android:** o manifest tem `allowBackup="true"`. Recomendado manter ligado: protege o histórico
-  na troca de aparelho sem nenhum servidor nosso. Confirmar e configurar `data_extraction_rules.xml`.
+- **Auto Backup do Android:** o manifest tem `allowBackup="true"` e as regras (`backup_rules.xml`,
+  `data_extraction_rules.xml`) incluem tudo: banco e preferências. Recomendado manter: protege o histórico na troca
+  de aparelho sem nenhum servidor nosso. Falta a confirmação do dono.
+- **Descanso padrão:** `rest_seconds` nulo significa "usar o padrão do app". Falta definir o valor (ex.: 90 s) e se
+  ele fica configurável nos ajustes.
 - **Timer com tela bloqueada:** o estado do timer deve derivar de um timestamp `ends_at` (sobrevive à morte do
   processo). Falta decidir o mecanismo do alerta: foreground service, notificação com cronômetro + alarme, ou outro.
 - **Parâmetros da progressão:** incrementos por tipo de equipamento, regra de deload, uso de RPE/RIR.
