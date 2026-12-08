@@ -13,10 +13,14 @@
     <string name="action_clear_search">Clear search</string>
     <string name="action_increase">Increase %1$s</string>
     <string name="action_decrease">Decrease %1$s</string>
+    <string name="action_expand">Expand</string>
+    <string name="action_collapse">Collapse</string>
+    <string name="state_expanded">Expanded</string>
+    <string name="state_collapsed">Collapsed</string>
     <string name="error_name_required">Enter a name.</string>
 
     <!-- Navegação -->
-    <string name="nav_routines">Routines</string>
+    <string name="nav_routines">Splits</string>
     <string name="nav_exercises">Exercises</string>
     <string name="nav_settings">Settings</string>
 
@@ -24,11 +28,11 @@
     <string name="unit_kg" translatable="false">kg</string>
     <string name="unit_lb" translatable="false">lb</string>
 
-    <!-- Rotinas -->
-    <string name="routines_title">Routines</string>
-    <string name="routines_new">New routine</string>
-    <string name="routines_empty_title">No routines yet.</string>
-    <string name="routines_empty_body">Create a routine with your training days, e.g. A/B/C.</string>
+    <!-- Divisões de treino (no código: routine) -->
+    <string name="routines_title">Training splits</string>
+    <string name="routines_new">New split</string>
+    <string name="routines_empty_title">No splits yet.</string>
+    <string name="routines_empty_body">Create a split with your training days, e.g. A/B/C.</string>
     <plurals name="routine_days">
         <item quantity="one">%d day</item>
         <item quantity="other">%d days</item>
@@ -39,23 +43,24 @@
     </plurals>
     <string name="routine_exercises_none">No exercises</string>
     <string name="routine_summary">%1$s · %2$s</string>
-    <string name="routine_name_label">Routine name</string>
-    <string name="routine_rename_title">Rename routine</string>
-    <string name="routine_delete">Delete routine</string>
-    <string name="routine_delete_confirm_title">Delete routine?</string>
+    <string name="routine_name_label">Split name</string>
+    <string name="routine_rename_title">Rename split</string>
+    <string name="routine_delete">Delete split</string>
+    <string name="routine_delete_confirm_title">Delete split?</string>
     <string name="routine_delete_confirm_body">“%1$s” and its days will be deleted. Workout history is kept.</string>
-    <string name="routine_not_found">This routine no longer exists.</string>
+    <string name="routine_not_found">This split no longer exists.</string>
 
-    <!-- Dias da rotina -->
+    <!-- Dias da divisão -->
     <string name="day_add">Add day</string>
     <string name="day_name_label">Day name</string>
     <string name="day_rename_title">Rename day</string>
-    <string name="day_delete">Delete day</string>
+    <string name="day_rename_action">Rename day %1$s</string>
+    <string name="day_delete_action">Delete day %1$s</string>
     <string name="day_delete_confirm_title">Delete day %1$s?</string>
-    <string name="day_delete_confirm_body">Its exercises will be removed from the routine. Workout history is kept.</string>
+    <string name="day_delete_confirm_body">Its exercises will be removed from the split. Workout history is kept.</string>
     <string name="day_empty">No exercises on this day yet.</string>
 
-    <!-- Exercícios dentro da rotina -->
+    <!-- Exercícios dentro da divisão -->
     <string name="routine_exercise_add">Add exercise</string>
     <string name="routine_exercise_move_up">Move up</string>
     <string name="routine_exercise_move_down">Move down</string>
@@ -91,7 +96,7 @@
     <string name="exercise_name_label">Name</string>
     <string name="exercise_muscle_label">Muscle group</string>
     <string name="exercise_equipment_label">Equipment</string>
-    <string name="exercise_archive_hint">Archived exercises leave the library. Routines and history that use them stay the same.</string>
+    <string name="exercise_archive_hint">Archived exercises leave the library. Splits and history that use them stay the same.</string>
     <string name="exercise_unknown">Unknown exercise</string>
 
     <!-- Grupos musculares -->

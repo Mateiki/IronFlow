@@ -32,32 +32,55 @@ class RoutineEditorViewModelTest {
   private val RoutineEditorViewModel.success
     get() = uiState.value as RoutineEditorUiState.Success
 
+  private val RoutineEditorViewModel.expandedNames
+    get() = success.days.filter { it.isExpanded }.map { it.name }
+
   @Test
-  fun selectsFirstDayByDefault() = runTest {
+  fun firstDayIsExpandedByDefault() = runTest {
     val viewModel = createEditor()
     assertEquals("Push Pull Legs", viewModel.success.routineName)
-    assertEquals(0, viewModel.success.selectedDayIndex)
+    assertEquals(listOf("A"), viewModel.expandedNames)
     assertEquals("B", viewModel.nextDayName)
   }
 
   @Test
-  fun addDay_selectsTheNewDay() = runTest {
+  fun toggleDay_collapsesAndExpandsOnlyThatDay() = runTest {
+    val viewModel = createEditor()
+    viewModel.addDay("B")
+    val (dayA, dayB) = viewModel.success.days
+
+    viewModel.toggleDay(dayA.id)
+    assertEquals(listOf("B"), viewModel.expandedNames)
+
+    viewModel.toggleDay(dayB.id)
+    assertEquals(emptyList<String>(), viewModel.expandedNames)
+
+    viewModel.toggleDay(dayA.id)
+    assertEquals(listOf("A"), viewModel.expandedNames)
+  }
+
+  @Test
+  fun addDay_opensTheNewDayAndKeepsTheOthers() = runTest {
     val viewModel = createEditor()
     viewModel.addDay("B")
     assertEquals(listOf("A", "B"), viewModel.success.days.map { it.name })
-    assertEquals(1, viewModel.success.selectedDayIndex)
+    assertEquals(listOf("A", "B"), viewModel.expandedNames)
     assertEquals("C", viewModel.nextDayName)
   }
 
   @Test
-  fun deleteDay_selectsPreviousDay() = runTest {
+  fun deleteDay_keepsTheStateOfTheOtherDays() = runTest {
     val viewModel = createEditor()
     viewModel.addDay("B")
     viewModel.addDay("C")
-    val dayC = viewModel.success.days[2]
-    viewModel.deleteDay(dayC.id)
-    assertEquals(listOf("A", "B"), viewModel.success.days.map { it.name })
-    assertEquals(1, viewModel.success.selectedDayIndex)
+    val (dayA, dayB, dayC) = viewModel.success.days
+    viewModel.toggleDay(dayB.id)
+
+    viewModel.deleteDay(dayA.id)
+
+    assertEquals(listOf("B", "C"), viewModel.success.days.map { it.name })
+    assertEquals(listOf("C"), viewModel.expandedNames)
+    assertEquals(dayC.id, viewModel.success.days.last().id)
   }
 
   @Test
@@ -69,7 +92,7 @@ class RoutineEditorViewModelTest {
 
     viewModel.updateTarget(routineExerciseId, target)
 
-    val exercise = viewModel.success.selectedDay!!.exercises.single()
+    val exercise = viewModel.success.days.single().exercises.single()
     assertEquals("Ex 7", exercise.name)
     assertEquals(target, exercise.target)
   }
@@ -83,7 +106,7 @@ class RoutineEditorViewModelTest {
 
     viewModel.moveExercise(first, 1)
 
-    assertEquals(listOf("Ex 2", "Ex 1"), viewModel.success.selectedDay!!.exercises.map { it.name })
+    assertEquals(listOf("Ex 2", "Ex 1"), viewModel.success.days.single().exercises.map { it.name })
   }
 
   @Test
