@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nomes dos exercícios pré-carregados (BuiltinExercises.kt). -->
+<resources>
+    <string name="exercise_bench_press_barbell">Bench Press (Barbell)</string>
+    <string name="exercise_incline_bench_press_barbell">Incline Bench Press (Barbell)</string>
+    <string name="exercise_bench_press_dumbbell">Bench Press (Dumbbell)</string>
+    <string name="exercise_incline_bench_press_dumbbell">Incline Bench Press (Dumbbell)</string>
+    <string name="exercise_chest_fly_dumbbell">Chest Fly (Dumbbell)</string>
+    <string name="exercise_chest_fly_machine">Chest Fly (Machine)</string>
+    <string name="exercise_cable_crossover">Cable Crossover</string>
+    <string name="exercise_push_up">Push-up</string>
+    <string name="exercise_dip">Dip</string>
+    <string name="exercise_chest_press_machine">Chest Press (Machine)</string>
+    <string name="exercise_deadlift_barbell">Deadlift (Barbell)</string>
+    <string name="exercise_pull_up">Pull-up</string>
+    <string name="exercise_lat_pulldown">Lat Pulldown</string>
+    <string name="exercise_bent_over_row_barbell">Bent-over Row (Barbell)</string>
+    <string name="exercise_one_arm_row_dumbbell">One-arm Row (Dumbbell)</string>
+    <string name="exercise_seated_cable_row">Seated Cable Row</string>
+    <string name="exercise_t_bar_row">T-bar Row</string>
+    <string name="exercise_back_extension">Back Extension</string>
+    <string name="exercise_shrug_dumbbell">Shrug (Dumbbell)</string>
+    <string name="exercise_overhead_press_barbell">Overhead Press (Barbell)</string>
+    <string name="exercise_shoulder_press_dumbbell">Shoulder Press (Dumbbell)</string>
+    <string name="exercise_lateral_raise_dumbbell">Lateral Raise (Dumbbell)</string>
+    <string name="exercise_front_raise_dumbbell">Front Raise (Dumbbell)</string>
+    <string name="exercise_rear_delt_fly_machine">Rear Delt Fly (Machine)</string>
+    <string name="exercise_face_pull">Face Pull</string>
+    <string name="exercise_biceps_curl_barbell">Biceps Curl (Barbell)</string>
+    <string name="exercise_biceps_curl_dumbbell">Biceps Curl (Dumbbell)</string>
+    <string name="exercise_hammer_curl_dumbbell">Hammer Curl (Dumbbell)</string>
+    <string name="exercise_preacher_curl">Preacher Curl</string>
+    <string name="exercise_cable_curl">Cable Curl</string>
+    <string name="exercise_triceps_pushdown">Triceps Pushdown</string>
+    <string name="exercise_overhead_triceps_extension_dumbbell">Overhead Triceps Extension (Dumbbell)</string>
+    <string name="exercise_skull_crusher">Skull Crusher</string>
+    <string name="exercise_close_grip_bench_press">Close-grip Bench Press</string>
+    <string name="exercise_squat_barbell">Back Squat (Barbell)</string>
+    <string name="exercise_front_squat_barbell">Front Squat (Barbell)</string>
+    <string name="exercise_leg_press">Leg Press</string>
+    <string name="exercise_leg_extension">Leg Extension</string>
+    <string name="exercise_lunge_dumbbell">Lunge (Dumbbell)</string>
+    <string name="exercise_bulgarian_split_squat">Bulgarian Split Squat</string>
+    <string name="exercise_hack_squat">Hack Squat</string>
+    <string name="exercise_romanian_deadlift_barbell">Romanian Deadlift (Barbell)</string>
+    <string name="exercise_lying_leg_curl">Lying Leg Curl</string>
+    <string name="exercise_seated_leg_curl">Seated Leg Curl</string>
+    <string name="exercise_hip_thrust_barbell">Hip Thrust (Barbell)</string>
+    <string name="exercise_hip_abduction_machine">Hip Abduction (Machine)</string>
+    <string name="exercise_standing_calf_raise">Standing Calf Raise</string>
+    <string name="exercise_seated_calf_raise">Seated Calf Raise</string>
+    <string name="exercise_plank">Plank</string>
+    <string name="exercise_crunch">Crunch</string>
+    <string name="exercise_hanging_leg_raise">Hanging Leg Raise</string>
+    <string name="exercise_cable_crunch">Cable Crunch</string>
+</resources>

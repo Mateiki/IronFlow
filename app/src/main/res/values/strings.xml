@@ -1,3 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Ironflow</string>
+    <string name="app_name" translatable="false">IronFlow</string>
+
+    <!-- Ações comuns -->
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="action_create">Create</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_archive">Archive</string>
+    <string name="action_back">Back</string>
+    <string name="action_more">More options</string>
+    <string name="action_clear_search">Clear search</string>
+    <string name="action_increase">Increase %1$s</string>
+    <string name="action_decrease">Decrease %1$s</string>
+    <string name="error_name_required">Enter a name.</string>
+
+    <!-- Navegação -->
+    <string name="nav_routines">Routines</string>
+    <string name="nav_exercises">Exercises</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Unidades (iguais em todos os idiomas) -->
+    <string name="unit_kg" translatable="false">kg</string>
+    <string name="unit_lb" translatable="false">lb</string>
+
+    <!-- Rotinas -->
+    <string name="routines_title">Routines</string>
+    <string name="routines_new">New routine</string>
+    <string name="routines_empty_title">No routines yet.</string>
+    <string name="routines_empty_body">Create a routine with your training days, e.g. A/B/C.</string>
+    <plurals name="routine_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="routine_exercises">
+        <item quantity="one">%d exercise</item>
+        <item quantity="other">%d exercises</item>
+    </plurals>
+    <string name="routine_exercises_none">No exercises</string>
+    <string name="routine_summary">%1$s · %2$s</string>
+    <string name="routine_name_label">Routine name</string>
+    <string name="routine_rename_title">Rename routine</string>
+    <string name="routine_delete">Delete routine</string>
+    <string name="routine_delete_confirm_title">Delete routine?</string>
+    <string name="routine_delete_confirm_body">“%1$s” and its days will be deleted. Workout history is kept.</string>
+    <string name="routine_not_found">This routine no longer exists.</string>
+
+    <!-- Dias da rotina -->
+    <string name="day_add">Add day</string>
+    <string name="day_name_label">Day name</string>
+    <string name="day_rename_title">Rename day</string>
+    <string name="day_delete">Delete day</string>
+    <string name="day_delete_confirm_title">Delete day %1$s?</string>
+    <string name="day_delete_confirm_body">Its exercises will be removed from the routine. Workout history is kept.</string>
+    <string name="day_empty">No exercises on this day yet.</string>
+
+    <!-- Exercícios dentro da rotina -->
+    <string name="routine_exercise_add">Add exercise</string>
+    <string name="routine_exercise_move_up">Move up</string>
+    <string name="routine_exercise_move_down">Move down</string>
+    <string name="routine_exercise_remove">Remove from day</string>
+    <string name="target_sets_reps">%1$d × %2$d–%3$d</string>
+    <string name="target_sets_reps_fixed">%1$d × %2$d</string>
+    <!--   (espaço inseparável) impede a quebra de linha entre número e unidade. -->
+    <string name="target_weight">%1$s %2$s</string>
+    <string name="target_rest">rest %1$d s</string>
+    <string name="target_separator" translatable="false">" · "</string>
+    <string name="target_sets">Sets</string>
+    <string name="target_reps_min">Min reps</string>
+    <string name="target_reps_max">Max reps</string>
+    <string name="target_weight_label">Target load (%1$s)</string>
+    <string name="target_weight_hint">Optional</string>
+    <string name="target_rest_label">Rest between sets</string>
+    <string name="target_rest_default">Default</string>
+    <string name="target_rest_value">%1$d s</string>
+    <string name="error_weight_invalid">Invalid load. Use numbers only, e.g. 62.5.</string>
+
+    <!-- Biblioteca de exercícios -->
+    <string name="exercises_title">Exercises</string>
+    <string name="exercises_pick_title">Add exercise</string>
+    <string name="exercises_search">Search exercises</string>
+    <string name="exercises_filter_all">All</string>
+    <string name="exercises_new">New exercise</string>
+    <string name="exercises_empty_search">No exercises match “%1$s”.</string>
+    <string name="exercises_empty_filter">No exercises in this group.</string>
+    <string name="exercises_custom_badge">Custom</string>
+    <string name="exercise_details">%1$s · %2$s</string>
+    <string name="exercise_dialog_new_title">New exercise</string>
+    <string name="exercise_dialog_edit_title">Edit exercise</string>
+    <string name="exercise_name_label">Name</string>
+    <string name="exercise_muscle_label">Muscle group</string>
+    <string name="exercise_equipment_label">Equipment</string>
+    <string name="exercise_archive_hint">Archived exercises leave the library. Routines and history that use them stay the same.</string>
+    <string name="exercise_unknown">Unknown exercise</string>
+
+    <!-- Grupos musculares -->
+    <string name="muscle_chest">Chest</string>
+    <string name="muscle_back">Back</string>
+    <string name="muscle_shoulders">Shoulders</string>
+    <string name="muscle_biceps">Biceps</string>
+    <string name="muscle_triceps">Triceps</string>
+    <string name="muscle_forearms">Forearms</string>
+    <string name="muscle_quadriceps">Quadriceps</string>
+    <string name="muscle_hamstrings">Hamstrings</string>
+    <string name="muscle_glutes">Glutes</string>
+    <string name="muscle_calves">Calves</string>
+    <string name="muscle_core">Core</string>
+    <string name="muscle_full_body">Full body</string>
+    <string name="muscle_other">Other</string>
+
+    <!-- Equipamentos -->
+    <string name="equipment_barbell">Barbell</string>
+    <string name="equipment_dumbbell">Dumbbell</string>
+    <string name="equipment_machine">Machine</string>
+    <string name="equipment_cable">Cable</string>
+    <string name="equipment_bodyweight">Bodyweight</string>
+    <string name="equipment_kettlebell">Kettlebell</string>
+    <string name="equipment_band">Band</string>
+    <string name="equipment_other">Other</string>
+
+    <!-- Ajustes -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_weight_unit">Weight unit</string>
+    <string name="settings_unit_kg">Kilograms (kg)</string>
+    <string name="settings_unit_lb">Pounds (lb)</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System default</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_language">App language</string>
+    <string name="settings_language_body">Opens the Android language settings for IronFlow.</string>
 </resources>

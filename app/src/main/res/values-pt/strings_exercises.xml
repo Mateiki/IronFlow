@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nomes dos exercícios pré-carregados (BuiltinExercises.kt). -->
+<resources>
+    <string name="exercise_bench_press_barbell">Supino reto com barra</string>
+    <string name="exercise_incline_bench_press_barbell">Supino inclinado com barra</string>
+    <string name="exercise_bench_press_dumbbell">Supino reto com halteres</string>
+    <string name="exercise_incline_bench_press_dumbbell">Supino inclinado com halteres</string>
+    <string name="exercise_chest_fly_dumbbell">Crucifixo com halteres</string>
+    <string name="exercise_chest_fly_machine">Crucifixo na máquina (voador)</string>
+    <string name="exercise_cable_crossover">Crossover na polia</string>
+    <string name="exercise_push_up">Flexão de braço</string>
+    <string name="exercise_dip">Mergulho nas paralelas</string>
+    <string name="exercise_chest_press_machine">Supino na máquina</string>
+    <string name="exercise_deadlift_barbell">Levantamento terra</string>
+    <string name="exercise_pull_up">Barra fixa</string>
+    <string name="exercise_lat_pulldown">Puxada na frente</string>
+    <string name="exercise_bent_over_row_barbell">Remada curvada com barra</string>
+    <string name="exercise_one_arm_row_dumbbell">Remada unilateral com halter (serrote)</string>
+    <string name="exercise_seated_cable_row">Remada baixa na polia</string>
+    <string name="exercise_t_bar_row">Remada cavalinho</string>
+    <string name="exercise_back_extension">Hiperextensão lombar</string>
+    <string name="exercise_shrug_dumbbell">Encolhimento com halteres</string>
+    <string name="exercise_overhead_press_barbell">Desenvolvimento com barra</string>
+    <string name="exercise_shoulder_press_dumbbell">Desenvolvimento com halteres</string>
+    <string name="exercise_lateral_raise_dumbbell">Elevação lateral com halteres</string>
+    <string name="exercise_front_raise_dumbbell">Elevação frontal com halteres</string>
+    <string name="exercise_rear_delt_fly_machine">Crucifixo invertido na máquina</string>
+    <string name="exercise_face_pull">Face pull na polia</string>
+    <string name="exercise_biceps_curl_barbell">Rosca direta com barra</string>
+    <string name="exercise_biceps_curl_dumbbell">Rosca alternada com halteres</string>
+    <string name="exercise_hammer_curl_dumbbell">Rosca martelo</string>
+    <string name="exercise_preacher_curl">Rosca Scott</string>
+    <string name="exercise_cable_curl">Rosca na polia</string>
+    <string name="exercise_triceps_pushdown">Tríceps na polia</string>
+    <string name="exercise_overhead_triceps_extension_dumbbell">Tríceps francês com halter</string>
+    <string name="exercise_skull_crusher">Tríceps testa</string>
+    <string name="exercise_close_grip_bench_press">Supino fechado</string>
+    <string name="exercise_squat_barbell">Agachamento livre com barra</string>
+    <string name="exercise_front_squat_barbell">Agachamento frontal com barra</string>
+    <string name="exercise_leg_press">Leg press</string>
+    <string name="exercise_leg_extension">Cadeira extensora</string>
+    <string name="exercise_lunge_dumbbell">Avanço com halteres</string>
+    <string name="exercise_bulgarian_split_squat">Agachamento búlgaro</string>
+    <string name="exercise_hack_squat">Agachamento hack</string>
+    <string name="exercise_romanian_deadlift_barbell">Levantamento terra romeno (stiff)</string>
+    <string name="exercise_lying_leg_curl">Mesa flexora</string>
+    <string name="exercise_seated_leg_curl">Cadeira flexora</string>
+    <string name="exercise_hip_thrust_barbell">Elevação pélvica com barra</string>
+    <string name="exercise_hip_abduction_machine">Cadeira abdutora</string>
+    <string name="exercise_standing_calf_raise">Panturrilha em pé</string>
+    <string name="exercise_seated_calf_raise">Panturrilha sentado</string>
+    <string name="exercise_plank">Prancha</string>
+    <string name="exercise_crunch">Abdominal supra</string>
+    <string name="exercise_hanging_leg_raise">Elevação de pernas na barra</string>
+    <string name="exercise_cable_crunch">Abdominal na polia</string>
+</resources>

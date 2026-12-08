@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-
-    <style name="Theme.Ironflow" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Tema da janela antes do Compose desenhar: fundo da marca para não piscar. -->
+    <style name="Theme.IronFlow" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
 </resources>
