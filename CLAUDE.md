@@ -101,8 +101,13 @@ UI (Compose)  →  ViewModel  →  Domínio (Kotlin puro)  →  Dados (Repositor
 - Argumentos de navegação levam só IDs, nunca objetos inteiros.
 - O `NavDisplay` deve usar `rememberSaveableStateHolderNavEntryDecorator()` e
   `rememberViewModelStoreNavEntryDecorator()`, para que cada entrada da pilha tenha seu próprio ViewModel.
-- Barra inferior com três abas: **Rotinas**, **Exercícios** e **Ajustes** (`navigation/IronFlowApp.kt`). Rotinas fica
-  sempre na base da pilha e no máximo uma outra aba por cima; a barra some nas telas internas.
+- Barra inferior com três abas: **Divisões**, **Exercícios** e **Ajustes** (`navigation/IronFlowApp.kt`). Divisões
+  fica sempre na base da pilha e no máximo uma outra aba por cima; a barra some nas telas internas.
+- **Terminologia:** na interface o plano de treino se chama **Divisão** (pt) / **Split** (en); no código, banco e
+  pacotes continua `routine` (`RoutineEditorScreen`, tabela `routine`). Não renomeie identificadores por causa disso.
+- Editor da divisão: os dias são uma lista expansível (não abas). Tocar em qualquer parte da label do dia abre ou
+  fecha; renomear e excluir ficam na própria label, e a seta (^/v) só indica o estado. O primeiro dia abre por
+  padrão e dias novos já abrem. "Adicionar dia" é o FAB; "Adicionar exercício" fica dentro de cada dia aberto.
 - Escolher um exercício para a rotina reaproveita a biblioteca (`ExercisePickerKey(dayId)` →
   `ExercisesMode.Picker`): a tela grava a inclusão e volta, sem passar resultado pela navegação.
 
@@ -340,8 +345,9 @@ Ainda não definido (ver §14).
   embutidos, pt-BR + inglês com seletor de idioma por app, CI (build, testes unitários e lint).
 - **Biblioteca de exercícios:** 52 pré-carregados, busca sem acento, filtro por grupo muscular, exercícios
   personalizados (criar, editar, arquivar).
-- **Rotinas:** lista, criação, renomear/excluir, dias (adicionar, renomear, excluir), exercícios por dia com alvo
-  (séries, faixa de repetições, carga opcional, descanso) e reordenação.
+- **Divisões de treino** (`routine` no código): lista, criação, renomear/excluir, dias em lista expansível
+  (adicionar, renomear, excluir), exercícios por dia com alvo (séries, faixa de repetições, carga opcional,
+  descanso) e reordenação.
 - **Ajustes:** unidade (kg/lb), tema (sistema/claro/escuro) e atalho para o idioma do app (Android 13+).
 
 **Próximas funcionalidades do MVP**
@@ -393,6 +399,8 @@ Resolvidos na fundação: AGP 9.5.3 + Gradle 9.6.0, `gradlew` executável, teste
 | 24 | 2026-12-07 | Só exercícios personalizados são editáveis/arquiváveis | Catálogo estável; chaves usadas no código de compartilhamento | Proposta |
 | 25 | 2026-12-07 | Alvo padrão ao adicionar exercício: 3 × 8–12, sem carga, descanso padrão | Ponto de partida comum de hipertrofia | Proposta |
 | 26 | 2026-12-07 | Novo dia sugere a próxima letra (A, B, C…) | Convenção de treinos A/B/C | Proposta |
+| 27 | 2026-12-08 | Na interface, "rotina" vira "Divisão" (aba "Divisões", título "Divisões de treino", botão "Nova Divisão"); em inglês, "Split" | Termo usado na academia | Dono (en: proposta) |
+| 28 | 2026-12-08 | Dias da divisão em lista expansível, com renomear/excluir na label e toque em qualquer parte da label para abrir/fechar | Ver todos os dias de uma vez, em vez de abas | Dono |
 
 ## 14. Questões em aberto
 

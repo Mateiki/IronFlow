@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @HiltViewModel(assistedFactory = RoutineEditorViewModel.Factory::class)
@@ -31,44 +32,52 @@ constructor(
     fun create(routineId: Long): RoutineEditorViewModel
   }
 
-  private val selectedDayId = MutableStateFlow<Long?>(null)
+  /** Dias abertos na tela. `null` até o usuário mexer: aí só o primeiro dia aparece aberto. */
+  private val expandedDayIds = MutableStateFlow<Set<Long>?>(null)
 
   val uiState: StateFlow<RoutineEditorUiState> =
     combine(
         routineRepository.observeRoutine(routineId),
         preferencesRepository.preferences,
-        selectedDayId,
-      ) { routine, preferences, selectedId ->
+        expandedDayIds,
+      ) { routine, preferences, expandedIds ->
         if (routine == null) {
           RoutineEditorUiState.NotFound
         } else {
-          val days =
-            routine.days.map { day ->
-              DayUi(
-                id = day.id,
-                name = day.name,
-                exercises =
-                  day.exercises.map {
-                    RoutineExerciseUi(it.id, nameResolver.nameOf(it.exercise), it.target)
-                  },
-              )
-            }
+          val expanded = expandedIds ?: setOfNotNull(routine.days.firstOrNull()?.id)
           RoutineEditorUiState.Success(
             routineName = routine.name,
-            days = days,
-            selectedDayIndex = days.indexOfFirst { it.id == selectedId }.coerceAtLeast(0),
+            days =
+              routine.days.map { day ->
+                DayUi(
+                  id = day.id,
+                  name = day.name,
+                  exercises =
+                    day.exercises.map {
+                      RoutineExerciseUi(it.id, nameResolver.nameOf(it.exercise), it.target)
+                    },
+                  isExpanded = day.id in expanded,
+                )
+              },
             weightUnit = preferences.weightUnit,
           )
         }
       }
       .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RoutineEditorUiState.Loading)
 
+  private val currentDays: List<DayUi>
+    get() = (uiState.value as? RoutineEditorUiState.Success)?.days.orEmpty()
+
   /** Nome sugerido para o próximo dia (A, B, C…). */
   val nextDayName: String
-    get() = suggestedDayName((uiState.value as? RoutineEditorUiState.Success)?.days?.size ?: 0)
+    get() = suggestedDayName(currentDays.size)
 
-  fun selectDay(dayId: Long) {
-    selectedDayId.value = dayId
+  /** Abre ou fecha a lista de exercícios do dia. */
+  fun toggleDay(dayId: Long) {
+    expandedDayIds.update { current ->
+      val ids = current ?: expandedIdsOnScreen()
+      if (dayId in ids) ids - dayId else ids + dayId
+    }
   }
 
   fun renameRoutine(name: String) {
@@ -76,14 +85,18 @@ constructor(
     viewModelScope.launch { routineRepository.renameRoutine(routineId, name) }
   }
 
-  /** Apaga a rotina. O estado vira [RoutineEditorUiState.NotFound] e a tela volta. */
+  /** Apaga a divisão. O estado vira [RoutineEditorUiState.NotFound] e a tela volta. */
   fun deleteRoutine() {
     viewModelScope.launch { routineRepository.deleteRoutine(routineId) }
   }
 
+  /** Cria o dia já aberto, para o usuário adicionar exercícios em seguida. */
   fun addDay(name: String) {
     if (name.isBlank()) return
-    viewModelScope.launch { selectedDayId.value = routineRepository.addDay(routineId, name) }
+    viewModelScope.launch {
+      val dayId = routineRepository.addDay(routineId, name)
+      expandedDayIds.update { current -> (current ?: expandedIdsOnScreen()) + dayId }
+    }
   }
 
   fun renameDay(dayId: Long, name: String) {
@@ -91,11 +104,8 @@ constructor(
     viewModelScope.launch { routineRepository.renameDay(dayId, name) }
   }
 
-  /** Apaga o dia e seleciona o vizinho anterior (ou o primeiro). */
   fun deleteDay(dayId: Long) {
-    val days = (uiState.value as? RoutineEditorUiState.Success)?.days.orEmpty()
-    val index = days.indexOfFirst { it.id == dayId }
-    selectedDayId.value = days.getOrNull(index - 1)?.id ?: days.getOrNull(index + 1)?.id
+    expandedDayIds.update { current -> (current ?: expandedIdsOnScreen()) - dayId }
     viewModelScope.launch { routineRepository.deleteDay(dayId) }
   }
 
@@ -110,4 +120,7 @@ constructor(
   fun moveExercise(routineExerciseId: Long, offset: Int) {
     viewModelScope.launch { routineRepository.moveExercise(routineExerciseId, offset) }
   }
+
+  private fun expandedIdsOnScreen(): Set<Long> =
+    currentDays.filter { it.isExpanded }.mapTo(mutableSetOf()) { it.id }
 }

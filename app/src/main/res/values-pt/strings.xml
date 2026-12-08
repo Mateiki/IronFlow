@@ -11,18 +11,22 @@
     <string name="action_clear_search">Limpar busca</string>
     <string name="action_increase">Aumentar %1$s</string>
     <string name="action_decrease">Diminuir %1$s</string>
+    <string name="action_expand">Expandir</string>
+    <string name="action_collapse">Recolher</string>
+    <string name="state_expanded">Expandido</string>
+    <string name="state_collapsed">Recolhido</string>
     <string name="error_name_required">Informe um nome.</string>
 
     <!-- Navegação -->
-    <string name="nav_routines">Rotinas</string>
+    <string name="nav_routines">Divisões</string>
     <string name="nav_exercises">Exercícios</string>
     <string name="nav_settings">Ajustes</string>
 
-    <!-- Rotinas -->
-    <string name="routines_title">Rotinas</string>
-    <string name="routines_new">Nova rotina</string>
-    <string name="routines_empty_title">Nenhuma rotina ainda.</string>
-    <string name="routines_empty_body">Crie uma rotina com seus dias de treino, ex.: A/B/C.</string>
+    <!-- Divisões de treino (no código: routine) -->
+    <string name="routines_title">Divisões de treino</string>
+    <string name="routines_new">Nova Divisão</string>
+    <string name="routines_empty_title">Nenhuma divisão ainda.</string>
+    <string name="routines_empty_body">Crie uma divisão com seus dias de treino, ex.: A/B/C.</string>
     <plurals name="routine_days">
         <item quantity="one">%d dia</item>
         <item quantity="many">%d dias</item>
@@ -35,23 +39,24 @@
     </plurals>
     <string name="routine_exercises_none">Nenhum exercício</string>
     <string name="routine_summary">%1$s · %2$s</string>
-    <string name="routine_name_label">Nome da rotina</string>
-    <string name="routine_rename_title">Renomear rotina</string>
-    <string name="routine_delete">Excluir rotina</string>
-    <string name="routine_delete_confirm_title">Excluir rotina?</string>
+    <string name="routine_name_label">Nome da divisão</string>
+    <string name="routine_rename_title">Renomear divisão</string>
+    <string name="routine_delete">Excluir divisão</string>
+    <string name="routine_delete_confirm_title">Excluir divisão?</string>
     <string name="routine_delete_confirm_body">“%1$s” e seus dias serão excluídos. O histórico de treinos é mantido.</string>
-    <string name="routine_not_found">Esta rotina não existe mais.</string>
+    <string name="routine_not_found">Esta divisão não existe mais.</string>
 
-    <!-- Dias da rotina -->
+    <!-- Dias da divisão -->
     <string name="day_add">Adicionar dia</string>
     <string name="day_name_label">Nome do dia</string>
     <string name="day_rename_title">Renomear dia</string>
-    <string name="day_delete">Excluir dia</string>
+    <string name="day_rename_action">Renomear o dia %1$s</string>
+    <string name="day_delete_action">Excluir o dia %1$s</string>
     <string name="day_delete_confirm_title">Excluir o dia %1$s?</string>
-    <string name="day_delete_confirm_body">Os exercícios dele saem da rotina. O histórico de treinos é mantido.</string>
+    <string name="day_delete_confirm_body">Os exercícios dele saem da divisão. O histórico de treinos é mantido.</string>
     <string name="day_empty">Nenhum exercício neste dia ainda.</string>
 
-    <!-- Exercícios dentro da rotina -->
+    <!-- Exercícios dentro da divisão -->
     <string name="routine_exercise_add">Adicionar exercício</string>
     <string name="routine_exercise_move_up">Mover para cima</string>
     <string name="routine_exercise_move_down">Mover para baixo</string>
@@ -85,7 +90,7 @@
     <string name="exercise_name_label">Nome</string>
     <string name="exercise_muscle_label">Grupo muscular</string>
     <string name="exercise_equipment_label">Equipamento</string>
-    <string name="exercise_archive_hint">Exercícios arquivados saem da biblioteca. Rotinas e histórico que já os usam não mudam.</string>
+    <string name="exercise_archive_hint">Exercícios arquivados saem da biblioteca. Divisões e histórico que já os usam não mudam.</string>
     <string name="exercise_unknown">Exercício desconhecido</string>
 
     <!-- Grupos musculares -->
