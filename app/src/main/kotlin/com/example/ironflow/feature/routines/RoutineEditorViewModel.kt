@@ -117,8 +117,12 @@ constructor(
     viewModelScope.launch { routineRepository.removeExercise(routineExerciseId) }
   }
 
-  fun moveExercise(routineExerciseId: Long, offset: Int) {
-    viewModelScope.launch { routineRepository.moveExercise(routineExerciseId, offset) }
+  fun moveExercise(routineExerciseId: Long, toIndex: Int) {
+    viewModelScope.launch { routineRepository.moveExercise(routineExerciseId, toIndex) }
+  }
+
+  fun moveDay(dayId: Long, toIndex: Int) {
+    viewModelScope.launch { routineRepository.moveDay(dayId, toIndex) }
   }
 
   private fun expandedIdsOnScreen(): Set<Long> =

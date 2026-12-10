@@ -13,14 +13,15 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -40,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ironflow.R
+import com.example.ironflow.core.designsystem.component.PrimaryActionButton
 import com.example.ironflow.core.designsystem.theme.IronFlowTheme
 import com.example.ironflow.core.model.Equipment
 import com.example.ironflow.core.model.MuscleGroup
@@ -122,9 +124,9 @@ fun ExercisesScreen(
       )
     },
     floatingActionButton = {
-      ExtendedFloatingActionButton(
-        text = { Text(stringResource(R.string.exercises_new)) },
-        icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
+      PrimaryActionButton(
+        text = stringResource(R.string.exercises_new),
+        iconRes = R.drawable.ic_add,
         onClick = { showCreateDialog = true },
       )
     },
@@ -176,7 +178,7 @@ fun ExercisesScreen(
                       Modifier
                     },
                 )
-                HorizontalDivider()
+                HorizontalDivider(color = IronFlowTheme.surfaces.cardBorder)
               }
             }
           }
@@ -240,6 +242,11 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier
       }
     },
     singleLine = true,
+    colors =
+      OutlinedTextFieldDefaults.colors(
+        focusedContainerColor = IronFlowTheme.surfaces.card,
+        unfocusedContainerColor = IronFlowTheme.surfaces.card,
+      ),
   )
 }
 
@@ -250,6 +257,13 @@ private fun MuscleFilters(
   onSelect: (MuscleGroup?) -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  // Filtro ativo em teal sólido, a cor de "ativo" da marca; os inativos ficam no tom dos painéis.
+  val chipColors =
+    FilterChipDefaults.filterChipColors(
+      containerColor = IronFlowTheme.surfaces.card,
+      selectedContainerColor = MaterialTheme.colorScheme.primary,
+      selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+    )
   LazyRow(
     modifier = modifier.fillMaxWidth(),
     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
@@ -260,6 +274,7 @@ private fun MuscleFilters(
         selected = selected == null,
         onClick = { onSelect(null) },
         label = { Text(stringResource(R.string.exercises_filter_all)) },
+        colors = chipColors,
       )
     }
     items(groups) { group ->
@@ -267,6 +282,7 @@ private fun MuscleFilters(
         selected = selected == group,
         onClick = { onSelect(if (selected == group) null else group) },
         label = { Text(stringResource(group.labelRes())) },
+        colors = chipColors,
       )
     }
   }
@@ -276,7 +292,7 @@ private fun MuscleFilters(
 private fun ExerciseRow(exercise: ExerciseItem, modifier: Modifier = Modifier) {
   ListItem(
     modifier = modifier,
-    headlineContent = { Text(exercise.name) },
+    headlineContent = { Text(exercise.name, style = MaterialTheme.typography.titleMedium) },
     supportingContent = {
       Text(
         stringResource(

@@ -71,6 +71,12 @@ interface RoutineDao {
   @Query("SELECT * FROM routine_day WHERE id = :dayId")
   suspend fun getDay(dayId: Long): RoutineDayEntity?
 
+  @Query("SELECT * FROM routine_day WHERE routine_id = :routineId ORDER BY position, id")
+  suspend fun getRoutineDays(routineId: Long): List<RoutineDayEntity>
+
+  @Query("UPDATE routine_day SET position = :position WHERE id = :id")
+  suspend fun setDayPosition(id: Long, position: Int)
+
   @Query("SELECT COALESCE(MAX(position) + 1, 0) FROM routine_day WHERE routine_id = :routineId")
   suspend fun nextDayPosition(routineId: Long): Int
 

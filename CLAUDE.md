@@ -71,6 +71,10 @@ complicada.
   artefatos, sem mudar o schema.
 - `kotlinx-coroutines-android` é declarado explicitamente para alinhar a versão do app com a do `coroutines-test`
   (versões diferentes quebram os testes instrumentados com `NoSuchMethodError`).
+- **Arrastar para reordenar:** `sh.calvin.reorderable` (Compose puro, sem rede). O detector de gesto dela guarda os
+  callbacks do primeiro toque e não os atualiza: um `onDragStopped` que lê estado precisa ler por
+  `rememberUpdatedState`, ou salva uma ordem velha (ver `DayList` em `RoutineEditorScreen.kt`). O `onSettle` do
+  `ReorderableColumn` não tem esse problema, porque o estado é recriado quando a lista muda.
 
 ## 4. Arquitetura
 
@@ -261,19 +265,32 @@ Base grafite neutra, um destaque frio de precisão ("Flow") e âmbar para sugest
 |---|---|---|---|
 | `primary` | `#0E7C86` | `#5FD4DC` | Ações principais, série concluída, elementos ativos |
 | `tertiary` | `#9A5B00` | `#FFB95C` | Sugestões de progressão, recordes, destaques de dados |
-| `background` / `surface` | `#F7F8FA` | `#0F1214` | Fundo grafite neutro |
+| `background` / `surface` ("chassi") | `#ECF0F1` | `#0E1214` | Fundo das telas: névoa fria / grafite |
+| Painel (`IronFlowTheme.surfaces.card`) | `#FFFFFF` | `#151C1F` | Cartões, com borda de 1 dp (`#D9E1E4` / `#243034`) |
 | `error` | padrão M3 | padrão M3 | Erros e ações destrutivas |
 
 - Os primários foram escolhidos para contraste AA (≥ 4,5:1) sobre o fundo de cada tema.
 - O esquema completo (containers, `on*`, superfícies) está em `core/designsystem/theme/Color.kt`, derivado à mão
   dessas cores. Pendente: regenerar no Material Theme Builder e conferir o contraste dos containers.
 - **Cor dinâmica (Material You) desligada**, para preservar a identidade.
+- **Painéis claros sobre o chassi:** conteúdo vai em `IronFlowCard` (claro, borda fina, sem sombra), nunca no
+  `Card` padrão, que pinta cinza sobre cinza. No tema claro os `surfaceContainer*` ficam mais claros que o fundo,
+  para diálogos e menus também parecerem painéis.
+- **Teal sólido = ativo.** Ação principal da tela (`PrimaryActionButton`), aba selecionada, filtro e opção
+  escolhida usam `primary` cheio com texto `onPrimary`, nunca o container pastel do Material.
+- Ícones de ações secundárias dentro de cartões (renomear, excluir, mover) em `onSurfaceVariant`, para o nome e os
+  números se destacarem.
+- Cantos mais retos que o padrão: 4/6/10/14/24 dp (`IronFlowShapes`).
 
 ### Tipografia
 
-- Fonte do sistema (Roboto) para texto, sem fontes externas.
+- Fonte do sistema, sem fontes externas: **Roboto Condensed** (`sans-serif-condensed`, que já vem no Android) em
+  `display*`, `headline*`, `titleLarge` (bold) e `titleMedium` (semibold); **Roboto** no texto corrido e nos
+  rótulos. Títulos de tela, nomes de divisão, de dia e de exercício são condensados.
 - **Números sempre com algarismos tabulares** (`fontFeatureSettings = "tnum"`), para cargas e repetições alinharem
   em tabelas e o timer não "tremer".
+- **Números em destaque nas frases de resumo:** `MetricsText` desenha "3 dias   15 exercícios" com o número na
+  fonte condensada e o rótulo discreto.
 - O timer de descanso e a carga da série atual usam tamanhos grandes (display), legíveis de longe.
 
 ### Tema
@@ -287,10 +304,23 @@ Base grafite neutra, um destaque frio de precisão ("Flow") e âmbar para sugest
 - Ações principais na metade inferior da tela, alcançáveis com o polegar.
 - Entrada numérica com teclado numérico e botões de +/−; evite digitação de texto durante o treino.
 - Opção de manter a tela ligada durante uma sessão ativa.
+- **Reordenar é segurar e arrastar**, sem setas. Dias e exercícios têm a mesma alça de duas linhas à direita,
+  na mesma coluna, que arrasta na hora; segurar o nome do item também arrasta. Alça e "segurar" ficam em áreas
+  separadas: no mesmo lugar, os dois gestos disparam juntos e se cancelam. O item levantado ganha sombra e borda
+  teal, com vibração ao pegar, a cada troca de lugar e ao soltar. Um dia arrastado recolhe os exercícios, para
+  só o cabeçalho viajar. A ordem vai para o banco só ao soltar. Para leitor de tela, o mesmo item oferece as
+  ações "Mover para cima/baixo".
 
-### Logo
+### Logo (proposta)
 
-Ainda não definido (ver §14).
+Uma barra com três anilhas que crescem da esquerda para a direita, mais a trava: ferro e progressão no mesmo
+desenho. As anilhas menores são teal, a maior é âmbar ("carga") e a barra é cinza-aço.
+
+- Ícone do app: adaptativo (`mipmap-anydpi-v26`) com fundo grafite `#11171A`, marca em `ic_launcher_foreground.xml`
+  e camada monocromática para ícones temáticos (Android 13+). No Android 7.x (sem ícone adaptativo) vale o vetor
+  em `mipmap-anydpi/`. Não há mais bitmaps de ícone.
+- Dentro do app, a marca é desenhada por `IronFlowMark` com as cores do tema (estado vazio de Divisões, rodapé
+  de Ajustes). Mudou o desenho? Mude nos dois lugares.
 
 ## 9. Idiomas, unidades e formatos
 
@@ -347,8 +377,11 @@ Ainda não definido (ver §14).
   personalizados (criar, editar, arquivar).
 - **Divisões de treino** (`routine` no código): lista, criação, renomear/excluir, dias em lista expansível
   (adicionar, renomear, excluir), exercícios por dia com alvo (séries, faixa de repetições, carga opcional,
-  descanso) e reordenação.
-- **Ajustes:** unidade (kg/lb), tema (sistema/claro/escuro) e atalho para o idioma do app (Android 13+).
+  descanso). Dias e exercícios mudam de ordem ao segurar e arrastar.
+- **Ajustes:** unidade (kg/lb) e tema (sistema/claro/escuro) em botões segmentados, atalho para o idioma do app
+  (Android 13+) e rodapé com a marca, a versão e o aviso de que os dados ficam no aparelho.
+- **Identidade visual (2026-12-09):** ícone e marca próprios, Roboto Condensed nos títulos, painéis claros sobre o
+  fundo "chassi", teal sólido para o que está ativo (§8).
 
 **Próximas funcionalidades do MVP**
 1. Registro de treino (sessão a partir de um dia da rotina ou livre; DAOs de `workout_session`, `session_exercise`,
@@ -362,7 +395,6 @@ Ainda não definido (ver §14).
       como `C:\dev\IronFlow`.
 - [ ] `applicationId`/`namespace` `com.example.ironflow` (a Play Store recusa `com.example`).
 - [ ] Regenerar o esquema de cores no Material Theme Builder (§8).
-- [ ] Ícone e logo do app (ainda o padrão do template).
 - [ ] Teste de migração com `MigrationTestHelper` quando existir o schema 2.
 
 Resolvidos na fundação: AGP 9.5.3 + Gradle 9.6.0, `gradlew` executável, testes quebrados do template (removidos),
@@ -401,12 +433,15 @@ Resolvidos na fundação: AGP 9.5.3 + Gradle 9.6.0, `gradlew` executável, teste
 | 26 | 2026-12-07 | Novo dia sugere a próxima letra (A, B, C…) | Convenção de treinos A/B/C | Proposta |
 | 27 | 2026-12-08 | Na interface, "rotina" vira "Divisão" (aba "Divisões", título "Divisões de treino", botão "Nova Divisão"); em inglês, "Split" | Termo usado na academia | Dono (en: proposta) |
 | 28 | 2026-12-08 | Dias da divisão em lista expansível, com renomear/excluir na label e toque em qualquer parte da label para abrir/fechar | Ver todos os dias de uma vez, em vez de abas | Dono |
+| 29 | 2026-12-09 | Logo: barra com anilhas crescentes (teal, a maior em âmbar) sobre grafite; ícone só em vetor | Ferro + progressão num desenho simples; resolve a questão do logo em §14 | Proposta |
+| 30 | 2026-12-09 | Roboto Condensed do sistema (`sans-serif-condensed`) nos títulos e números grandes | Cara de instrumento e nomes longos cabem, sem embutir fonte | Proposta |
+| 31 | 2026-12-09 | Painéis claros com borda sobre fundo "chassi"; teal sólido marca o que está ativo | Pedido do dono: o Material padrão ficava cinza sobre cinza, "sem vida" | Proposta |
+| 32 | 2026-12-09 | Dias e exercícios mudam de ordem ao segurar e arrastar (biblioteca `sh.calvin.reorderable`); as setas saem | Mais direto que tocar várias vezes numa seta | Dono (biblioteca: proposta) |
 
 ## 14. Questões em aberto
 
 - **`applicationId` definitivo** (ex.: `br.com.seunome.ironflow`). Trocar antes do primeiro release, pois não muda
   depois de publicado.
-- **Logo e ícone do app.**
 - **`minSdk`:** subir para 26 (recomendado: `java.time` nativo, < 1% dos aparelhos fica de fora) ou manter 24 com
   core library desugaring.
 - **Auto Backup do Android:** o manifest tem `allowBackup="true"` e as regras (`backup_rules.xml`,

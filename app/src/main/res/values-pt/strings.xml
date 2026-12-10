@@ -38,7 +38,6 @@
         <item quantity="other">%d exercícios</item>
     </plurals>
     <string name="routine_exercises_none">Nenhum exercício</string>
-    <string name="routine_summary">%1$s · %2$s</string>
     <string name="routine_name_label">Nome da divisão</string>
     <string name="routine_rename_title">Renomear divisão</string>
     <string name="routine_delete">Excluir divisão</string>
@@ -52,6 +51,8 @@
     <string name="day_rename_title">Renomear dia</string>
     <string name="day_rename_action">Renomear o dia %1$s</string>
     <string name="day_delete_action">Excluir o dia %1$s</string>
+    <string name="day_move_up">Mover o dia %1$s para cima</string>
+    <string name="day_move_down">Mover o dia %1$s para baixo</string>
     <string name="day_delete_confirm_title">Excluir o dia %1$s?</string>
     <string name="day_delete_confirm_body">Os exercícios dele saem da divisão. O histórico de treinos é mantido.</string>
     <string name="day_empty">Nenhum exercício neste dia ainda.</string>
@@ -124,9 +125,10 @@
     <string name="settings_unit_kg">Quilos (kg)</string>
     <string name="settings_unit_lb">Libras (lb)</string>
     <string name="settings_theme">Tema</string>
-    <string name="settings_theme_system">Padrão do sistema</string>
+    <string name="settings_theme_system">Sistema</string>
     <string name="settings_theme_light">Claro</string>
     <string name="settings_theme_dark">Escuro</string>
     <string name="settings_language">Idioma do app</string>
     <string name="settings_language_body">Abre os ajustes de idioma do Android para o IronFlow.</string>
+    <string name="settings_about_offline">Funciona offline. Seus treinos ficam só neste aparelho.</string>
 </resources>

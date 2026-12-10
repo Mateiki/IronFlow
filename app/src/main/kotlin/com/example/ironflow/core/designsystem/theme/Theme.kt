@@ -1,10 +1,18 @@
 package com.example.ironflow.core.designsystem.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 
 private val LightColorScheme =
   lightColorScheme(
@@ -83,14 +91,47 @@ private val DarkColorScheme =
   )
 
 /**
+ * Painéis de conteúdo da marca. O Material pinta cartões com `surfaceContainerHighest` (cinza sobre
+ * cinza); no IronFlow eles são claros e com borda fina sobre o fundo "chassi" (CLAUDE.md §8).
+ */
+@Immutable
+data class IronFlowSurfaces(val card: Color, val cardBorder: Color)
+
+private val LightSurfaces = IronFlowSurfaces(card = cardLight, cardBorder = cardBorderLight)
+private val DarkSurfaces = IronFlowSurfaces(card = cardDark, cardBorder = cardBorderDark)
+
+private val LocalIronFlowSurfaces = staticCompositionLocalOf { LightSurfaces }
+
+/** Cantos mais retos que o padrão do Material: aparência de instrumento de medida. */
+private val IronFlowShapes =
+  Shapes(
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(6.dp),
+    medium = RoundedCornerShape(10.dp),
+    large = RoundedCornerShape(14.dp),
+    extraLarge = RoundedCornerShape(24.dp),
+  )
+
+/**
  * Tema do IronFlow. Cor dinâmica (Material You) fica desligada de propósito para preservar a
  * identidade da marca (CLAUDE.md §8).
  */
 @Composable
 fun IronFlowTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-  MaterialTheme(
-    colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
-    typography = IronFlowTypography,
-    content = content,
-  )
+  CompositionLocalProvider(
+    LocalIronFlowSurfaces provides if (darkTheme) DarkSurfaces else LightSurfaces
+  ) {
+    MaterialTheme(
+      colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
+      typography = IronFlowTypography,
+      shapes = IronFlowShapes,
+      content = content,
+    )
+  }
+}
+
+/** Tokens da marca que não existem no Material, lidos ao lado de `MaterialTheme`. */
+object IronFlowTheme {
+  val surfaces: IronFlowSurfaces
+    @Composable @ReadOnlyComposable get() = LocalIronFlowSurfaces.current
 }

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícone redondo para Android 7.x, que não tem ícone adaptativo. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FF11171A"
+        android:pathData="M54,6a48,48 0,1 1,0 96a48,48 0,1 1,0 -96z" />
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="1.18"
+        android:scaleY="1.18">
+        <path
+            android:fillColor="#FF8C999E"
+            android:pathData="M27.5,51.5h53a2.5,2.5 0,0 1,0 5h-53a2.5,2.5 0,0 1,0 -5z" />
+        <path
+            android:fillColor="#FF5FD4DC"
+            android:pathData="M37,45h4a2,2 0,0 1,2 2v14a2,2 0,0 1,-2 2h-4a2,2 0,0 1,-2 -2v-14a2,2 0,0 1,2 -2z" />
+        <path
+            android:fillColor="#FF5FD4DC"
+            android:pathData="M49,39h4a2,2 0,0 1,2 2v26a2,2 0,0 1,-2 2h-4a2,2 0,0 1,-2 -2v-26a2,2 0,0 1,2 -2z" />
+        <path
+            android:fillColor="#FFFFB95C"
+            android:pathData="M61,33h4a2,2 0,0 1,2 2v38a2,2 0,0 1,-2 2h-4a2,2 0,0 1,-2 -2v-38a2,2 0,0 1,2 -2z" />
+        <path
+            android:fillColor="#FF8C999E"
+            android:pathData="M71,48h1a1,1 0,0 1,1 1v10a1,1 0,0 1,-1 1h-1a1,1 0,0 1,-1 -1v-10a1,1 0,0 1,1 -1z" />
+    </group>
+</vector>

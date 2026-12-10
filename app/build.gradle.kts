@@ -31,7 +31,8 @@ android {
   buildFeatures {
     compose = true
     aidl = false
-    buildConfig = false
+    // BuildConfig.VERSION_NAME aparece no rodapé dos Ajustes.
+    buildConfig = true
     shaders = false
   }
   // Gera o locale_config.xml a partir das pastas values-* (seletor de idioma por app no Android 13+).
@@ -93,6 +94,9 @@ dependencies {
   implementation(libs.androidx.room.ktx)
   ksp(libs.androidx.room.compiler)
   implementation(libs.androidx.datastore.preferences)
+
+  // Arrastar para reordenar dias e exercícios (Compose puro, sem rede)
+  implementation(libs.reorderable)
 
   // Testes locais (JVM)
   testImplementation(libs.junit)

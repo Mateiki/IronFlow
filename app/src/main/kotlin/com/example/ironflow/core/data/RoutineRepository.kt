@@ -43,8 +43,11 @@ interface RoutineRepository {
 
   suspend fun removeExercise(routineExerciseId: Long)
 
-  /** Move o exercício uma posição para cima ([offset] = -1) ou para baixo (+1) no dia. */
-  suspend fun moveExercise(routineExerciseId: Long, offset: Int)
+  /** Leva o exercício para a posição [toIndex] do dia (0 = primeiro); os demais se ajustam. */
+  suspend fun moveExercise(routineExerciseId: Long, toIndex: Int)
+
+  /** Leva o dia para a posição [toIndex] da divisão (0 = primeiro); os demais se ajustam. */
+  suspend fun moveDay(dayId: Long, toIndex: Int)
 }
 
 class DefaultRoutineRepository
@@ -140,20 +143,39 @@ constructor(
       touchRoutineOfDay(entry.dayId)
     }
 
-  override suspend fun moveExercise(routineExerciseId: Long, offset: Int) =
+  override suspend fun moveExercise(routineExerciseId: Long, toIndex: Int) =
     database.withTransaction {
       val entry = dao.getRoutineExercise(routineExerciseId) ?: return@withTransaction
-      val ordered = dao.getDayExercises(entry.dayId).toMutableList()
-      val from = ordered.indexOfFirst { it.id == routineExerciseId }
-      val to = from + offset
-      if (from < 0 || to !in ordered.indices) return@withTransaction
-      ordered.add(to, ordered.removeAt(from))
+      val ordered = dao.getDayExercises(entry.dayId)
+      val moved = ordered.moveItem({ it.id == routineExerciseId }, toIndex) ?: return@withTransaction
       // Renumera o dia inteiro: corrige também posições repetidas ou com buracos.
-      ordered.forEachIndexed { index, item ->
+      moved.forEachIndexed { index, item ->
         if (item.position != index) dao.setExercisePosition(item.id, index)
       }
       touchRoutineOfDay(entry.dayId)
     }
+
+  override suspend fun moveDay(dayId: Long, toIndex: Int) =
+    database.withTransaction {
+      val day = dao.getDay(dayId) ?: return@withTransaction
+      val moved = dao.getRoutineDays(day.routineId).moveItem({ it.id == dayId }, toIndex) ?: return@withTransaction
+      moved.forEachIndexed { index, item ->
+        if (item.position != index) dao.setDayPosition(item.id, index)
+      }
+      dao.touchRoutine(day.routineId, timeProvider.nowMillis())
+    }
+
+  /**
+   * A lista com o item que atende [predicate] levado para [toIndex] (limitado ao tamanho da lista).
+   * Nulo se o item não existe ou já está lá.
+   */
+  private fun <T> List<T>.moveItem(predicate: (T) -> Boolean, toIndex: Int): List<T>? {
+    val from = indexOfFirst(predicate)
+    if (from < 0) return null
+    val to = toIndex.coerceIn(indices)
+    if (from == to) return null
+    return toMutableList().apply { add(to, removeAt(from)) }
+  }
 
   private suspend fun touchRoutineOfDay(dayId: Long) {
     val day = dao.getDay(dayId) ?: return

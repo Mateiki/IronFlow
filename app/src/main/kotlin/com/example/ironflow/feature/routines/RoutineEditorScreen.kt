@@ -1,6 +1,7 @@
 package com.example.ironflow.feature.routines
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -20,18 +21,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -39,16 +41,24 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,11 +68,18 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ironflow.R
 import com.example.ironflow.core.designsystem.component.ConfirmDialog
+import com.example.ironflow.core.designsystem.component.IronFlowCard
+import com.example.ironflow.core.designsystem.component.LiftedElevation
+import com.example.ironflow.core.designsystem.component.PrimaryActionButton
+import com.example.ironflow.core.designsystem.component.liftedBorder
 import com.example.ironflow.core.designsystem.component.TextInputDialog
 import com.example.ironflow.core.designsystem.theme.IronFlowTheme
 import com.example.ironflow.core.model.ExerciseTarget
 import com.example.ironflow.core.ui.formatTarget
 import com.example.ironflow.core.util.WeightUnit
+import sh.calvin.reorderable.ReorderableColumn
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 
 @Composable
 fun RoutineEditorScreen(
@@ -90,6 +107,7 @@ fun RoutineEditorScreen(
     onUpdateTarget = viewModel::updateTarget,
     onRemoveExercise = viewModel::removeExercise,
     onMoveExercise = viewModel::moveExercise,
+    onMoveDay = viewModel::moveDay,
     modifier = modifier,
   )
 }
@@ -109,7 +127,8 @@ fun RoutineEditorScreen(
   onAddExercise: (Long) -> Unit,
   onUpdateTarget: (Long, ExerciseTarget) -> Unit,
   onRemoveExercise: (Long) -> Unit,
-  onMoveExercise: (Long, Int) -> Unit,
+  onMoveExercise: (exerciseId: Long, toIndex: Int) -> Unit,
+  onMoveDay: (dayId: Long, toIndex: Int) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   // Diálogos abertos sobrevivem à rotação da tela.
@@ -155,9 +174,9 @@ fun RoutineEditorScreen(
     },
     floatingActionButton = {
       if (success != null) {
-        ExtendedFloatingActionButton(
-          text = { Text(stringResource(R.string.day_add)) },
-          icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
+        PrimaryActionButton(
+          text = stringResource(R.string.day_add),
+          iconRes = R.drawable.ic_add,
           onClick = { showAddDay = true },
         )
       }
@@ -175,33 +194,18 @@ fun RoutineEditorScreen(
         LaunchedEffect(Unit) { onBack() }
       }
       is RoutineEditorUiState.Success ->
-        LazyColumn(
-          modifier = Modifier.fillMaxSize(),
-          // Espaço no fim para o FAB não cobrir o último dia.
-          contentPadding =
-            PaddingValues(
-              start = 16.dp,
-              end = 16.dp,
-              top = innerPadding.calculateTopPadding() + 8.dp,
-              bottom = innerPadding.calculateBottomPadding() + 88.dp,
-            ),
-          verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-          items(uiState.days, key = { it.id }) { day ->
-            DaySection(
-              day = day,
-              weightUnit = uiState.weightUnit,
-              canDelete = uiState.days.size > 1,
-              onToggle = { onToggleDay(day.id) },
-              onRename = { renamingDayId = day.id },
-              onDelete = { deletingDayId = day.id },
-              onAddExercise = { onAddExercise(day.id) },
-              onEditExercise = { editingExerciseId = it },
-              onMoveExercise = onMoveExercise,
-              modifier = Modifier.animateItem(),
-            )
-          }
-        }
+        DayList(
+          days = uiState.days,
+          weightUnit = uiState.weightUnit,
+          innerPadding = innerPadding,
+          onToggleDay = onToggleDay,
+          onRenameDay = { renamingDayId = it },
+          onDeleteDay = { deletingDayId = it },
+          onMoveDay = onMoveDay,
+          onAddExercise = onAddExercise,
+          onEditExercise = { editingExerciseId = it },
+          onMoveExercise = onMoveExercise,
+        )
     }
   }
 
@@ -312,36 +316,145 @@ private fun OverflowMenu(itemLabel: String, onItemClick: () -> Unit) {
   }
 }
 
-/** Um dia da divisão: o cabeçalho abre e fecha a lista de exercícios. */
+/**
+ * Lista de dias da divisão. Segurar o cabeçalho de um dia e arrastar muda a ordem dos dias; a nova
+ * ordem vai para o banco quando o dedo solta.
+ */
 @Composable
+private fun DayList(
+  days: List<DayUi>,
+  weightUnit: WeightUnit,
+  innerPadding: PaddingValues,
+  onToggleDay: (Long) -> Unit,
+  onRenameDay: (Long) -> Unit,
+  onDeleteDay: (Long) -> Unit,
+  onMoveDay: (dayId: Long, toIndex: Int) -> Unit,
+  onAddExercise: (Long) -> Unit,
+  onEditExercise: (Long) -> Unit,
+  onMoveExercise: (exerciseId: Long, toIndex: Int) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val haptic = LocalHapticFeedback.current
+  // Ordem local: muda na hora enquanto o dedo arrasta. Quando o banco devolve a ordem salva, a
+  // lista que chega substitui esta.
+  val orderState = remember(days) { mutableStateOf(days) }
+  var orderedDays by orderState
+  // O detector de gesto da biblioteca guarda o callback de "soltar" da hora em que começou a ouvir
+  // o toque, e a lista pode ter mudado desde então (abrir ou fechar um dia cria uma nova). Por
+  // isso, ao soltar, a ordem é lida por estas referências, que apontam sempre para o atual.
+  val currentOrderState by rememberUpdatedState(orderState)
+  val currentOnMoveDay by rememberUpdatedState(onMoveDay)
+  val listState = rememberLazyListState()
+  val reorderState =
+    rememberReorderableLazyListState(
+      lazyListState = listState,
+      // Arrastar até a barra do topo ou até o fim da tela rola a lista.
+      scrollThresholdPadding =
+        PaddingValues(
+          top = innerPadding.calculateTopPadding(),
+          bottom = innerPadding.calculateBottomPadding(),
+        ),
+    ) { from, to ->
+      orderedDays = orderedDays.toMutableList().apply { add(to.index, removeAt(from.index)) }
+      haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+    }
+
+  LazyColumn(
+    modifier = modifier.fillMaxSize(),
+    state = listState,
+    // Espaço no fim para o FAB não cobrir o último dia.
+    contentPadding =
+      PaddingValues(
+        start = 16.dp,
+        end = 16.dp,
+        top = innerPadding.calculateTopPadding() + 8.dp,
+        bottom = innerPadding.calculateBottomPadding() + 88.dp,
+      ),
+    verticalArrangement = Arrangement.spacedBy(12.dp),
+  ) {
+    itemsIndexed(orderedDays, key = { _, day -> day.id }) { index, day ->
+      ReorderableItem(reorderState, key = day.id) { isDragging ->
+        val onDragStarted: (Offset) -> Unit = {
+          haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+        }
+        val onDragStopped = {
+          haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
+          currentOnMoveDay(day.id, currentOrderState.value.indexOfFirst { it.id == day.id })
+        }
+        DaySection(
+          day = day,
+          weightUnit = weightUnit,
+          canDelete = orderedDays.size > 1,
+          isDragging = isDragging,
+          // Segurar o nome do dia ou arrastar a alça dele: os dois levam ao mesmo gesto.
+          headerDragModifier =
+            Modifier.longPressDraggableHandle(
+              onDragStarted = onDragStarted,
+              onDragStopped = onDragStopped,
+            ),
+          headerHandleModifier =
+            Modifier.draggableHandle(onDragStarted = onDragStarted, onDragStopped = onDragStopped),
+          onMoveUp = if (index > 0) ({ onMoveDay(day.id, index - 1) }) else null,
+          onMoveDown = if (index < orderedDays.lastIndex) ({ onMoveDay(day.id, index + 1) }) else null,
+          onToggle = { onToggleDay(day.id) },
+          onRename = { onRenameDay(day.id) },
+          onDelete = { onDeleteDay(day.id) },
+          onAddExercise = { onAddExercise(day.id) },
+          onEditExercise = onEditExercise,
+          onMoveExercise = onMoveExercise,
+        )
+      }
+    }
+  }
+}
+
+/**
+ * Um dia da divisão: o cabeçalho abre e fecha a lista de exercícios. Segurar um exercício (ou
+ * arrastar a alça de duas linhas) muda a ordem dele dentro do dia. Enquanto o dia inteiro é
+ * arrastado, os exercícios dele se recolhem: só o cabeçalho viaja, e trocar A com B fica curto.
+ */
+@Composable
+@Suppress("ModifierParameter") // O modificador de arrastar vai na alça, não na raiz.
 private fun DaySection(
   day: DayUi,
   weightUnit: WeightUnit,
   canDelete: Boolean,
+  isDragging: Boolean,
+  headerDragModifier: Modifier,
+  headerHandleModifier: Modifier,
+  onMoveUp: (() -> Unit)?,
+  onMoveDown: (() -> Unit)?,
   onToggle: () -> Unit,
   onRename: () -> Unit,
   onDelete: () -> Unit,
   onAddExercise: () -> Unit,
   onEditExercise: (Long) -> Unit,
-  onMoveExercise: (Long, Int) -> Unit,
+  onMoveExercise: (exerciseId: Long, toIndex: Int) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  Card(modifier = modifier.fillMaxWidth()) {
+  val haptic = LocalHapticFeedback.current
+  var orderedExercises by remember(day.exercises) { mutableStateOf(day.exercises) }
+
+  IronFlowCard(modifier = modifier.fillMaxWidth(), lifted = isDragging) {
     DayHeader(
       day = day,
       canDelete = canDelete,
       onToggle = onToggle,
       onRename = onRename,
       onDelete = onDelete,
+      onMoveUp = onMoveUp,
+      onMoveDown = onMoveDown,
+      dragModifier = headerDragModifier,
+      handleModifier = headerHandleModifier,
     )
     AnimatedVisibility(
-      visible = day.isExpanded,
+      visible = day.isExpanded && !isDragging,
       enter = expandVertically() + fadeIn(),
       exit = shrinkVertically() + fadeOut(),
     ) {
       Column {
-        HorizontalDivider()
-        if (day.exercises.isEmpty()) {
+        HorizontalDivider(color = IronFlowTheme.surfaces.cardBorder)
+        if (orderedExercises.isEmpty()) {
           Text(
             text = stringResource(R.string.day_empty),
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
@@ -349,16 +462,45 @@ private fun DaySection(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
         }
-        day.exercises.forEachIndexed { index, item ->
-          if (index > 0) HorizontalDivider(Modifier.padding(start = 16.dp))
-          ExerciseRow(
-            item = item,
-            weightUnit = weightUnit,
-            canMoveUp = index > 0,
-            canMoveDown = index < day.exercises.lastIndex,
-            onEdit = { onEditExercise(item.id) },
-            onMove = { offset -> onMoveExercise(item.id, offset) },
-          )
+        ReorderableColumn(
+          list = orderedExercises,
+          onSettle = { from, to ->
+            if (from != to) {
+              val moved = orderedExercises[from]
+              orderedExercises = orderedExercises.toMutableList().apply { add(to, removeAt(from)) }
+              onMoveExercise(moved.id, to)
+            }
+          },
+          onMove = { haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick) },
+        ) { index, item, isExerciseDragging ->
+          key(item.id) {
+            ReorderableItem {
+              ExerciseRow(
+                item = item,
+                weightUnit = weightUnit,
+                showDivider = index > 0,
+                isDragging = isExerciseDragging,
+                rowDragModifier =
+                  Modifier.longPressDraggableHandle(
+                    onDragStarted = {
+                      haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                    },
+                    onDragStopped = { haptic.performHapticFeedback(HapticFeedbackType.GestureEnd) },
+                  ),
+                handleDragModifier =
+                  Modifier.draggableHandle(
+                    onDragStarted = {
+                      haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                    },
+                    onDragStopped = { haptic.performHapticFeedback(HapticFeedbackType.GestureEnd) },
+                  ),
+                onEdit = { onEditExercise(item.id) },
+                onMoveUp = if (index > 0) ({ onMoveExercise(item.id, index - 1) }) else null,
+                onMoveDown =
+                  if (index < orderedExercises.lastIndex) ({ onMoveExercise(item.id, index + 1) }) else null,
+              )
+            }
+          }
         }
         TextButton(
           onClick = onAddExercise,
@@ -379,16 +521,22 @@ private fun DaySection(
 }
 
 /**
- * Cabeçalho do dia. Tocar em qualquer parte dele abre ou fecha o dia; só os botões de renomear e
- * excluir têm ação própria. A seta indica o estado.
+ * Cabeçalho do dia. Tocar em qualquer parte dele abre ou fecha o dia; segurar o nome, ou arrastar a
+ * alça de duas linhas, muda a ordem dos dias. Só os botões de renomear e excluir têm ação própria.
+ * A seta indica o estado.
  */
 @Composable
+@Suppress("ModifierParameter") // O modificador de arrastar vai na alça, não na raiz.
 private fun DayHeader(
   day: DayUi,
   canDelete: Boolean,
   onToggle: () -> Unit,
   onRename: () -> Unit,
   onDelete: () -> Unit,
+  onMoveUp: (() -> Unit)?,
+  onMoveDown: (() -> Unit)?,
+  dragModifier: Modifier,
+  handleModifier: Modifier,
   modifier: Modifier = Modifier,
 ) {
   val chevronRotation by animateFloatAsState(if (day.isExpanded) 180f else 0f, label = "chevron")
@@ -396,20 +544,38 @@ private fun DayHeader(
     stringResource(if (day.isExpanded) R.string.action_collapse else R.string.action_expand)
   val stateText =
     stringResource(if (day.isExpanded) R.string.state_expanded else R.string.state_collapsed)
+  val moveActions =
+    moveActions(
+      upLabel = stringResource(R.string.day_move_up, day.name),
+      downLabel = stringResource(R.string.day_move_down, day.name),
+      onMoveUp = onMoveUp,
+      onMoveDown = onMoveDown,
+    )
   Row(
     modifier =
       modifier
         .fillMaxWidth()
         .heightIn(min = 64.dp)
         .clickable(onClickLabel = toggleLabel, role = Role.Button, onClick = onToggle)
-        .semantics { stateDescription = stateText }
-        .padding(start = 16.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
+        .semantics {
+          stateDescription = stateText
+          // Quem usa leitor de tela não arrasta: a ordem muda pelo menu de ações.
+          customActions = moveActions
+        }
+        // A alça fica a 4 dp da borda, na mesma coluna das alças dos exercícios.
+        .padding(end = 4.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    // Como no exercício, o "segurar" fica só no nome, fora da alça, para os dois não disputarem
+    // o mesmo toque.
+    Column(
+      modifier =
+        Modifier.weight(1f).then(dragModifier).padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
+      verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
       Text(
         text = day.name,
-        style = MaterialTheme.typography.titleMedium,
+        style = MaterialTheme.typography.titleLarge,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
       )
@@ -419,14 +585,14 @@ private fun DayHeader(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
     }
-    IconButton(onClick = onRename) {
+    IconButton(onClick = onRename, colors = secondaryActionColors()) {
       Icon(
         painterResource(R.drawable.ic_edit),
         contentDescription = stringResource(R.string.day_rename_action, day.name),
       )
     }
     if (canDelete) {
-      IconButton(onClick = onDelete) {
+      IconButton(onClick = onDelete, colors = secondaryActionColors()) {
         Icon(
           painterResource(R.drawable.ic_delete),
           contentDescription = stringResource(R.string.day_delete_action, day.name),
@@ -439,49 +605,110 @@ private fun DayHeader(
       modifier = Modifier.padding(start = 4.dp).rotate(chevronRotation),
       tint = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+    DragHandle(handleModifier)
   }
 }
 
+/**
+ * Alça de duas linhas: arrasta na hora, sem precisar segurar. Decorativa para o leitor de tela, que
+ * usa as ações de mover.
+ */
 @Composable
+private fun DragHandle(modifier: Modifier = Modifier) {
+  Box(modifier = modifier.size(48.dp), contentAlignment = Alignment.Center) {
+    Icon(
+      painterResource(R.drawable.ic_drag_handle),
+      contentDescription = null,
+      tint = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+  }
+}
+
+/**
+ * Exercício do dia. Tocar abre o alvo; segurar em qualquer parte, ou arrastar a alça de duas linhas,
+ * muda a ordem. Enquanto é arrastado, a linha sobe com sombra e borda teal.
+ */
+@Composable
+@Suppress("ModifierParameter") // O modificador de arrastar vai na alça, não na raiz.
 private fun ExerciseRow(
   item: RoutineExerciseUi,
   weightUnit: WeightUnit,
-  canMoveUp: Boolean,
-  canMoveDown: Boolean,
+  showDivider: Boolean,
+  isDragging: Boolean,
+  rowDragModifier: Modifier,
+  handleDragModifier: Modifier,
   onEdit: () -> Unit,
-  onMove: (Int) -> Unit,
+  onMoveUp: (() -> Unit)?,
+  onMoveDown: (() -> Unit)?,
   modifier: Modifier = Modifier,
 ) {
-  Row(
-    modifier =
-      modifier
-        .fillMaxWidth()
-        .clickable(onClick = onEdit)
-        .padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
-    verticalAlignment = Alignment.CenterVertically,
+  val elevation by animateDpAsState(if (isDragging) LiftedElevation else 0.dp, label = "rowElevation")
+  val moveActions =
+    moveActions(
+      upLabel = stringResource(R.string.routine_exercise_move_up),
+      downLabel = stringResource(R.string.routine_exercise_move_down),
+      onMoveUp = onMoveUp,
+      onMoveDown = onMoveDown,
+    )
+  Surface(
+    modifier = modifier,
+    color = IronFlowTheme.surfaces.card,
+    shadowElevation = elevation,
+    border = if (isDragging) liftedBorder() else null,
   ) {
-    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-      Text(item.name, style = MaterialTheme.typography.titleMedium)
-      Text(
-        text = formatTarget(item.target, weightUnit),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
-    }
-    IconButton(onClick = { onMove(-1) }, enabled = canMoveUp) {
-      Icon(
-        painterResource(R.drawable.ic_arrow_upward),
-        contentDescription = stringResource(R.string.routine_exercise_move_up),
-      )
-    }
-    IconButton(onClick = { onMove(1) }, enabled = canMoveDown) {
-      Icon(
-        painterResource(R.drawable.ic_arrow_downward),
-        contentDescription = stringResource(R.string.routine_exercise_move_down),
-      )
+    Column {
+      if (showDivider) {
+        // Some enquanto a linha é arrastada, sem mudar a altura dela.
+        HorizontalDivider(
+          Modifier.padding(start = 16.dp).alpha(if (isDragging) 0f else 1f),
+          color = IronFlowTheme.surfaces.cardBorder,
+        )
+      }
+      Row(
+        modifier =
+          Modifier.fillMaxWidth()
+            .clickable(onClick = onEdit)
+            .semantics { customActions = moveActions }
+            .padding(end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        // O "segurar para arrastar" fica só no texto, fora da alça: com os dois no mesmo lugar, o
+        // dedo parado na alça disparava os dois gestos, um cancelava o outro e nada se movia.
+        Column(
+          modifier =
+            Modifier.weight(1f)
+              .then(rowDragModifier)
+              .padding(start = 16.dp, top = 8.dp, bottom = 8.dp),
+          verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+          Text(item.name, style = MaterialTheme.typography.titleMedium)
+          Text(
+            text = formatTarget(item.target, weightUnit),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+        DragHandle(handleDragModifier)
+      }
     }
   }
 }
+
+/** Ações "mover para cima/baixo" do menu do leitor de tela; só as que fazem sentido na posição. */
+private fun moveActions(
+  upLabel: String,
+  downLabel: String,
+  onMoveUp: (() -> Unit)?,
+  onMoveDown: (() -> Unit)?,
+): List<CustomAccessibilityAction> = buildList {
+  onMoveUp?.let { move -> add(CustomAccessibilityAction(upLabel) { move(); true }) }
+  onMoveDown?.let { move -> add(CustomAccessibilityAction(downLabel) { move(); true }) }
+}
+
+/** Ações secundárias dentro dos cartões ficam em cinza para o nome e os números se destacarem. */
+@Composable
+private fun secondaryActionColors() =
+  IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
 
 private val PreviewState =
   RoutineEditorUiState.Success(
@@ -526,6 +753,7 @@ private fun PreviewContent() {
     onUpdateTarget = { _, _ -> },
     onRemoveExercise = {},
     onMoveExercise = { _, _ -> },
+    onMoveDay = { _, _ -> },
   )
 }
 

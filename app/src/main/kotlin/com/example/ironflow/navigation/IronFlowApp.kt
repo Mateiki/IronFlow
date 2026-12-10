@@ -2,12 +2,16 @@ package com.example.ironflow.navigation
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +26,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.example.ironflow.R
+import com.example.ironflow.core.designsystem.theme.IronFlowTheme
 import com.example.ironflow.feature.exercises.ExercisesMode
 import com.example.ironflow.feature.exercises.ExercisesScreen
 import com.example.ironflow.feature.routines.RoutineEditorScreen
@@ -50,14 +55,25 @@ fun IronFlowApp(modifier: Modifier = Modifier) {
     contentWindowInsets = WindowInsets(0),
     bottomBar = {
       if (currentTopLevel != null) {
-        NavigationBar {
-          TopLevelDestination.entries.forEach { destination ->
-            NavigationBarItem(
-              selected = destination == currentTopLevel,
-              onClick = { backStack.navigateTopLevel(destination.key) },
-              icon = { Icon(painterResource(destination.iconRes), contentDescription = null) },
-              label = { Text(stringResource(destination.labelRes)) },
-            )
+        // Barra no tom dos painéis, separada do conteúdo por um filete; a aba ativa é teal sólido.
+        Column {
+          HorizontalDivider(color = IronFlowTheme.surfaces.cardBorder)
+          NavigationBar(containerColor = IronFlowTheme.surfaces.card) {
+            val itemColors =
+              NavigationBarItemDefaults.colors(
+                selectedIconColor = MaterialTheme.colorScheme.onPrimary,
+                selectedTextColor = MaterialTheme.colorScheme.primary,
+                indicatorColor = MaterialTheme.colorScheme.primary,
+              )
+            TopLevelDestination.entries.forEach { destination ->
+              NavigationBarItem(
+                selected = destination == currentTopLevel,
+                onClick = { backStack.navigateTopLevel(destination.key) },
+                icon = { Icon(painterResource(destination.iconRes), contentDescription = null) },
+                label = { Text(stringResource(destination.labelRes)) },
+                colors = itemColors,
+              )
+            }
           }
         }
       }
