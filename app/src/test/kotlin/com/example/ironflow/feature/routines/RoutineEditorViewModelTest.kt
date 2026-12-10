@@ -103,10 +103,26 @@ class RoutineEditorViewModelTest {
     val dayId = viewModel.success.days.single().id
     val first = requireNotNull(repository.addExercise(dayId, 1))
     repository.addExercise(dayId, 2)
+    repository.addExercise(dayId, 3)
 
-    viewModel.moveExercise(first, 1)
+    viewModel.moveExercise(first, 2)
 
-    assertEquals(listOf("Ex 2", "Ex 1"), viewModel.success.days.single().exercises.map { it.name })
+    assertEquals(listOf("Ex 2", "Ex 3", "Ex 1"), viewModel.success.days.single().exercises.map { it.name })
+  }
+
+  @Test
+  fun moveDay_reordersDaysAndKeepsExpansion() = runTest {
+    val viewModel = createEditor()
+    viewModel.addDay("B")
+    viewModel.addDay("C")
+    val dayC = viewModel.success.days.last().id
+
+    viewModel.moveDay(dayC, 0)
+
+    val days = viewModel.success.days
+    assertEquals(listOf("C", "A", "B"), days.map { it.name })
+    // C acabou de ser criado (aberto) e A é o primeiro dia (aberto): mover não muda isso.
+    assertEquals(listOf(true, true, true), days.map { it.isExpanded })
   }
 
   @Test

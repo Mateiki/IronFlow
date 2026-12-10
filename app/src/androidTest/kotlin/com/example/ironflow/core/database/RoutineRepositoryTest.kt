@@ -63,14 +63,27 @@ class RoutineRepositoryTest {
     repository.addExercise(day, exercise("Agachamento"))
 
     repository.moveExercise(first, 1)
-    repository.moveExercise(first, 1)
-    repository.moveExercise(first, 1) // já é o último: não muda nada
+    repository.moveExercise(first, 9) // além do fim: vai para o último lugar
     val target = ExerciseTarget(sets = 5, repsMin = 5, repsMax = 5, weightGrams = 100_000, restSeconds = 180)
     repository.updateTarget(first, target)
 
     val exercises = repository.observeRoutine(id).first()?.days?.single()?.exercises.orEmpty()
     assertEquals(listOf("Remada", "Agachamento", "Supino"), exercises.map { it.exercise.customName })
     assertEquals(target, exercises.last().target)
+  }
+
+  @Test
+  fun moveDay_reordersTheSplit() = runTest {
+    val id = repository.createRoutine("Treino", "A")
+    repository.addDay(id, "B")
+    val dayC = repository.addDay(id, "C")
+
+    repository.moveDay(dayC, 0)
+    assertEquals(listOf("C", "A", "B"), repository.observeRoutine(id).first()?.days?.map { it.name })
+
+    repository.moveDay(dayC, -3) // antes do começo: continua em primeiro
+    repository.moveDay(dayC, 1)
+    assertEquals(listOf("A", "C", "B"), repository.observeRoutine(id).first()?.days?.map { it.name })
   }
 
   @Test

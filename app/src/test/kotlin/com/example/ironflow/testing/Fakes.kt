@@ -97,12 +97,16 @@ class FakeRoutineRepository(private val exerciseLookup: (Long) -> Exercise = { c
   override suspend fun removeExercise(routineExerciseId: Long) =
     updateExercises { list -> list.filterNot { it.id == routineExerciseId } }
 
-  override suspend fun moveExercise(routineExerciseId: Long, offset: Int) =
-    updateExercises { list ->
-      val from = list.indexOfFirst { it.id == routineExerciseId }
-      val to = from + offset
-      if (from < 0 || to !in list.indices) list else list.toMutableList().apply { add(to, removeAt(from)) }
-    }
+  override suspend fun moveExercise(routineExerciseId: Long, toIndex: Int) =
+    updateExercises { list -> list.moveItem({ it.id == routineExerciseId }, toIndex) }
+
+  override suspend fun moveDay(dayId: Long, toIndex: Int) =
+    routines.update { list -> list.map { r -> r.copy(days = r.days.moveItem({ it.id == dayId }, toIndex)) } }
+
+  private fun <T> List<T>.moveItem(predicate: (T) -> Boolean, toIndex: Int): List<T> {
+    val from = indexOfFirst(predicate)
+    return if (from < 0) this else toMutableList().apply { add(toIndex.coerceIn(indices), removeAt(from)) }
+  }
 
   private fun updateRoutine(id: Long, transform: (Routine) -> Routine) =
     routines.update { list -> list.map { if (it.id == id) transform(it) else it } }

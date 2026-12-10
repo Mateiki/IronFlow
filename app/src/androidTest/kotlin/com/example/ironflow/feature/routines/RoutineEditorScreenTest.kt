@@ -1,11 +1,20 @@
 package com.example.ironflow.feature.routines
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import com.example.ironflow.R
 import com.example.ironflow.core.designsystem.theme.IronFlowTheme
 import com.example.ironflow.core.model.ExerciseTarget
@@ -19,6 +28,12 @@ class RoutineEditorScreenTest {
 
   private fun string(id: Int, vararg args: Any) = composeTestRule.activity.getString(id, *args)
 
+  /**
+   * O texto do nome do dia. O nó mesclado é o cabeçalho inteiro, cujo centro cai nos botões; este
+   * fica sobre o nome, onde tocar abre o dia e segurar arrasta.
+   */
+  private fun dayLabel(name: String) = composeTestRule.onNodeWithText(name, useUnmergedTree = true)
+
   private fun state(expanded: Boolean) =
     RoutineEditorUiState.Success(
       routineName = "ABC",
@@ -27,7 +42,11 @@ class RoutineEditorScreenTest {
           DayUi(
             id = 7,
             name = "Treino A",
-            exercises = listOf(RoutineExerciseUi(1, "Supino reto", ExerciseTarget())),
+            exercises =
+              listOf(
+                RoutineExerciseUi(1, "Supino reto", ExerciseTarget()),
+                RoutineExerciseUi(2, "Remada curvada", ExerciseTarget()),
+              ),
             isExpanded = expanded,
           ),
           DayUi(id = 8, name = "Treino B", exercises = emptyList(), isExpanded = false),
@@ -35,14 +54,27 @@ class RoutineEditorScreenTest {
       weightUnit = WeightUnit.KG,
     )
 
-  private fun setScreen(expanded: Boolean, onToggleDay: (Long) -> Unit = {}) {
+  private fun setScreen(
+    expanded: Boolean,
+    onToggleDay: (Long) -> Unit = {},
+    onMoveExercise: (Long, Int) -> Unit = { _, _ -> },
+    onMoveDay: (Long, Int) -> Unit = { _, _ -> },
+  ) {
+    // Abre e fecha os dias como o ViewModel: cada toque gera uma lista nova de dias.
+    var uiState by mutableStateOf(state(expanded))
     composeTestRule.setContent {
       IronFlowTheme {
         RoutineEditorScreen(
-          uiState = state(expanded),
+          uiState = uiState,
           nextDayName = { "C" },
           onBack = {},
-          onToggleDay = onToggleDay,
+          onToggleDay = { id ->
+            onToggleDay(id)
+            uiState =
+              uiState.copy(
+                days = uiState.days.map { if (it.id == id) it.copy(isExpanded = !it.isExpanded) else it }
+              )
+          },
           onRenameRoutine = {},
           onDeleteRoutine = {},
           onAddDay = {},
@@ -51,7 +83,8 @@ class RoutineEditorScreenTest {
           onAddExercise = {},
           onUpdateTarget = { _, _ -> },
           onRemoveExercise = {},
-          onMoveExercise = { _, _ -> },
+          onMoveExercise = onMoveExercise,
+          onMoveDay = onMoveDay,
         )
       }
     }
@@ -76,7 +109,7 @@ class RoutineEditorScreenTest {
     val toggled = mutableListOf<Long>()
     setScreen(expanded = false, onToggleDay = { toggled += it })
 
-    composeTestRule.onNodeWithText("Treino A").performClick()
+    dayLabel("Treino A").performClick()
 
     assertEquals(listOf(7L), toggled)
   }
@@ -101,4 +134,117 @@ class RoutineEditorScreenTest {
 
     assertEquals(emptyList<Long>(), toggled)
   }
+
+  @Test
+  fun holdingAndDraggingAnExercise_movesItInTheDay() {
+    val moves = mutableListOf<Pair<Long, Int>>()
+    setScreen(expanded = true, onMoveExercise = { id, to -> moves += id to to })
+
+    composeTestRule.onNodeWithText("Supino reto").performTouchInput { holdAndDrag(this, height * 3f) }
+
+    composeTestRule.runOnIdle { assertEquals(listOf(1L to 1), moves) }
+  }
+
+  @Test
+  fun holdingTheHandleBeforeDragging_movesTheExercise() {
+    // Regressão: com o dedo parado na alça além do tempo do long press, o "segurar" da linha e o
+    // "arrastar" da alça disparavam juntos, um cancelava o outro e o exercício não saía do lugar.
+    val moves = mutableListOf<Pair<Long, Int>>()
+    setScreen(expanded = true, onMoveExercise = { id, to -> moves += id to to })
+
+    composeTestRule.onNodeWithText("Supino reto").performTouchInput {
+      // A alça é o último alvo de 48 dp da linha, que tem 4 dp de margem à direita.
+      holdAndDrag(this, height * 3f, start = Offset(right - 28.dp.toPx(), centerY))
+    }
+
+    composeTestRule.runOnIdle { assertEquals(listOf(1L to 1), moves) }
+  }
+
+  @Test
+  fun holdingAndDraggingADayLabel_movesTheDay() {
+    val moves = mutableListOf<Pair<Long, Int>>()
+    setScreen(expanded = false, onMoveDay = { id, to -> moves += id to to })
+
+    dayLabel("Treino A").performTouchInput { holdAndDrag(this, 200.dp.toPx()) }
+
+    composeTestRule.runOnIdle { assertEquals(listOf(7L to 1), moves) }
+  }
+
+  @Test
+  fun holdingTheDayHandleBeforeDragging_swapsTheDays() {
+    val moves = mutableListOf<Pair<Long, Int>>()
+    setScreen(expanded = false, onMoveDay = { id, to -> moves += id to to })
+
+    // O nó com o nome do dia, na árvore mesclada, é o cabeçalho inteiro; a alça é o último alvo
+    // de 48 dp dele, a 4 dp da borda.
+    composeTestRule.onNodeWithText("Treino A").performTouchInput {
+      holdAndDrag(this, 200.dp.toPx(), start = Offset(right - 28.dp.toPx(), centerY))
+    }
+
+    composeTestRule.runOnIdle { assertEquals(listOf(7L to 1), moves) }
+  }
+
+  @Test
+  fun draggingAnOpenDay_foldsItsExercisesUntilDropped() {
+    setScreen(expanded = true)
+
+    dayLabel("Treino A").performTouchInput {
+      down(center)
+      advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+      moveBy(Offset(0f, 8.dp.toPx()))
+    }
+    composeTestRule.onNodeWithText("Supino reto").assertDoesNotExist()
+
+    dayLabel("Treino A").performTouchInput { up() }
+    composeTestRule.onNodeWithText("Supino reto").assertIsDisplayed()
+  }
+
+  @Test
+  fun draggingADayAfterTogglingIt_savesTheNewPosition() {
+    // Regressão: o gesto guarda o callback do primeiro toque no cabeçalho. Abrir e fechar o dia
+    // cria listas novas, e ao soltar ele lia a ordem de antes e não salvava nada.
+    val moves = mutableListOf<Pair<Long, Int>>()
+    setScreen(expanded = false, onMoveDay = { id, to -> moves += id to to })
+
+    dayLabel("Treino A").performClick()
+    dayLabel("Treino A").performClick()
+    dayLabel("Treino A").performTouchInput { holdAndDrag(this, 200.dp.toPx()) }
+
+    composeTestRule.runOnIdle { assertEquals(listOf(7L to 1), moves) }
+  }
+
+  @Test
+  @OptIn(ExperimentalTestApi::class)
+  fun screenReaderActions_moveExercisesAndDays() {
+    val exerciseMoves = mutableListOf<Pair<Long, Int>>()
+    val dayMoves = mutableListOf<Pair<Long, Int>>()
+    setScreen(
+      expanded = true,
+      onMoveExercise = { id, to -> exerciseMoves += id to to },
+      onMoveDay = { id, to -> dayMoves += id to to },
+    )
+
+    composeTestRule
+      .onNodeWithText("Remada curvada")
+      .performCustomAccessibilityActionWithLabel(string(R.string.routine_exercise_move_up))
+    composeTestRule
+      .onNodeWithText("Treino B")
+      .performCustomAccessibilityActionWithLabel(string(R.string.day_move_up, "Treino B"))
+
+    assertEquals(listOf(2L to 0), exerciseMoves)
+    assertEquals(listOf(8L to 0), dayMoves)
+  }
+
+  /** Segura em [start] até o long press disparar e arrasta [distance] px para baixo, em passos. */
+  private fun holdAndDrag(scope: TouchInjectionScope, distance: Float, start: Offset = scope.center) =
+    with(scope) {
+      down(start)
+      advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+      val steps = 20
+      repeat(steps) {
+        moveBy(Offset(0f, distance / steps))
+        advanceEventTime(16)
+      }
+      up()
+    }
 }

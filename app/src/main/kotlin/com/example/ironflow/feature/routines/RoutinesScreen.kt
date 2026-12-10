@@ -7,13 +7,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -25,15 +23,20 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ironflow.R
+import com.example.ironflow.core.designsystem.component.IronFlowCard
+import com.example.ironflow.core.designsystem.component.IronFlowMark
+import com.example.ironflow.core.designsystem.component.MetricsText
+import com.example.ironflow.core.designsystem.component.PrimaryActionButton
 import com.example.ironflow.core.designsystem.component.TextInputDialog
 import com.example.ironflow.core.designsystem.theme.IronFlowTheme
 import com.example.ironflow.core.model.RoutineSummary
@@ -67,9 +70,9 @@ fun RoutinesScreen(
     modifier = modifier,
     topBar = { TopAppBar(title = { Text(stringResource(R.string.routines_title)) }) },
     floatingActionButton = {
-      ExtendedFloatingActionButton(
-        text = { Text(stringResource(R.string.routines_new)) },
-        icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
+      PrimaryActionButton(
+        text = stringResource(R.string.routines_new),
+        iconRes = R.drawable.ic_add,
         onClick = { showCreateDialog = true },
       )
     },
@@ -93,7 +96,7 @@ fun RoutinesScreen(
                 // Espaço para o FAB não cobrir o último item.
                 bottom = innerPadding.calculateBottomPadding() + 88.dp,
               ),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
           ) {
             items(uiState.routines, key = { it.id }) { routine ->
               RoutineCard(routine = routine, onClick = { onOpenRoutine(routine.id) })
@@ -117,20 +120,25 @@ fun RoutinesScreen(
   }
 }
 
+/** Cartão da divisão: o nome e, abaixo, os números (dias e exercícios) em destaque. */
 @Composable
 private fun RoutineCard(routine: RoutineSummary, onClick: () -> Unit, modifier: Modifier = Modifier) {
-  Card(onClick = onClick, modifier = modifier.fillMaxWidth()) {
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-      Text(routine.name, style = MaterialTheme.typography.titleMedium)
+  IronFlowCard(onClick = onClick, modifier = modifier.fillMaxWidth()) {
+    Column(
+      Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+      verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
       Text(
-        text =
-          stringResource(
-            R.string.routine_summary,
-            pluralStringResource(R.plurals.routine_days, routine.dayCount, routine.dayCount),
-            exerciseCountText(routine.exerciseCount),
-          ),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        routine.name,
+        style = MaterialTheme.typography.titleLarge,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+      )
+      MetricsText(
+        listOf(
+          pluralStringResource(R.plurals.routine_days, routine.dayCount, routine.dayCount),
+          exerciseCountText(routine.exerciseCount),
+        )
       )
     }
   }
@@ -143,15 +151,17 @@ private fun EmptyRoutines(modifier: Modifier = Modifier) {
     verticalArrangement = Arrangement.Center,
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
+    IronFlowMark(Modifier.padding(bottom = 24.dp).size(width = 96.dp, height = 70.dp))
     Text(
       stringResource(R.string.routines_empty_title),
-      style = MaterialTheme.typography.titleMedium,
+      style = MaterialTheme.typography.titleLarge,
       textAlign = TextAlign.Center,
     )
     Text(
       stringResource(R.string.routines_empty_body),
       modifier = Modifier.padding(top = 8.dp),
-      style = MaterialTheme.typography.bodyMedium,
+      // Quebra equilibrada: evita uma linha final com uma palavra só ("A/B/ C.").
+      style = MaterialTheme.typography.bodyMedium.copy(lineBreak = LineBreak.Paragraph),
       color = MaterialTheme.colorScheme.onSurfaceVariant,
       textAlign = TextAlign.Center,
     )

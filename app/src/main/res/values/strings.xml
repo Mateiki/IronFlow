@@ -42,7 +42,6 @@
         <item quantity="other">%d exercises</item>
     </plurals>
     <string name="routine_exercises_none">No exercises</string>
-    <string name="routine_summary">%1$s · %2$s</string>
     <string name="routine_name_label">Split name</string>
     <string name="routine_rename_title">Rename split</string>
     <string name="routine_delete">Delete split</string>
@@ -56,6 +55,8 @@
     <string name="day_rename_title">Rename day</string>
     <string name="day_rename_action">Rename day %1$s</string>
     <string name="day_delete_action">Delete day %1$s</string>
+    <string name="day_move_up">Move day %1$s up</string>
+    <string name="day_move_down">Move day %1$s down</string>
     <string name="day_delete_confirm_title">Delete day %1$s?</string>
     <string name="day_delete_confirm_body">Its exercises will be removed from the split. Workout history is kept.</string>
     <string name="day_empty">No exercises on this day yet.</string>
@@ -130,9 +131,11 @@
     <string name="settings_unit_kg">Kilograms (kg)</string>
     <string name="settings_unit_lb">Pounds (lb)</string>
     <string name="settings_theme">Theme</string>
-    <string name="settings_theme_system">System default</string>
+    <string name="settings_theme_system">System</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_language">App language</string>
     <string name="settings_language_body">Opens the Android language settings for IronFlow.</string>
+    <string name="settings_about_version" translatable="false">IronFlow %1$s</string>
+    <string name="settings_about_offline">Works offline. Your workouts stay on this device.</string>
 </resources>
