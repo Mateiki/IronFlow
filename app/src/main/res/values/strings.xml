@@ -15,6 +15,7 @@
     <string name="action_decrease">Decrease %1$s</string>
     <string name="action_expand">Expand</string>
     <string name="action_collapse">Collapse</string>
+    <string name="action_done">Done</string>
     <string name="state_expanded">Expanded</string>
     <string name="state_collapsed">Collapsed</string>
     <string name="error_name_required">Enter a name.</string>
@@ -44,6 +45,7 @@
     <string name="routine_exercises_none">No exercises</string>
     <string name="routine_name_label">Split name</string>
     <string name="routine_rename_title">Rename split</string>
+    <string name="routine_edit_days">Edit days</string>
     <string name="routine_delete">Delete split</string>
     <string name="routine_delete_confirm_title">Delete split?</string>
     <string name="routine_delete_confirm_body">“%1$s” and its days will be deleted. Workout history is kept.</string>

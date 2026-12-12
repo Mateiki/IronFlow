@@ -110,8 +110,12 @@ UI (Compose)  →  ViewModel  →  Domínio (Kotlin puro)  →  Dados (Repositor
 - **Terminologia:** na interface o plano de treino se chama **Divisão** (pt) / **Split** (en); no código, banco e
   pacotes continua `routine` (`RoutineEditorScreen`, tabela `routine`). Não renomeie identificadores por causa disso.
 - Editor da divisão: os dias são uma lista expansível (não abas). Tocar em qualquer parte da label do dia abre ou
-  fecha; renomear e excluir ficam na própria label, e a seta (^/v) só indica o estado. O primeiro dia abre por
-  padrão e dias novos já abrem. "Adicionar dia" é o FAB; "Adicionar exercício" fica dentro de cada dia aberto.
+  fecha, e a seta (^/v) só indica o estado. O primeiro dia abre por padrão e dias novos já abrem. "Adicionar dia"
+  é o FAB; "Adicionar exercício" fica dentro de cada dia aberto.
+- O que altera a divisão fica no menu ⋮ do topo: "Renomear divisão", "Editar dias" e, separado e em vermelho,
+  "Excluir divisão". Renomear e excluir um dia só aparecem no modo "Editar dias", que termina em "Concluir" ou no
+  voltar (seta ou gesto: o primeiro voltar sai da edição, não da tela). O modo é estado da tela
+  (`rememberSaveable`), não do ViewModel.
 - Escolher um exercício para a rotina reaproveita a biblioteca (`ExercisePickerKey(dayId)` →
   `ExercisesMode.Picker`): a tela grava a inclusão e volta, sem passar resultado pela navegação.
 
@@ -278,8 +282,9 @@ Base grafite neutra, um destaque frio de precisão ("Flow") e âmbar para sugest
   para diálogos e menus também parecerem painéis.
 - **Teal sólido = ativo.** Ação principal da tela (`PrimaryActionButton`), aba selecionada, filtro e opção
   escolhida usam `primary` cheio com texto `onPrimary`, nunca o container pastel do Material.
-- Ícones de ações secundárias dentro de cartões (renomear, excluir, mover) em `onSurfaceVariant`, para o nome e os
-  números se destacarem.
+- **Cartão mostra o treino, não ferramentas.** Ações de edição (renomear, excluir) ficam escondidas até o usuário
+  pedir (menu ⋮ → modo de edição); fora dele, o cabeçalho do dia tem só nome, contagem, seta e alça. Quando
+  aparecem, os ícones ficam em `onSurfaceVariant` e o de excluir em `error`.
 - Cantos mais retos que o padrão: 4/6/10/14/24 dp (`IronFlowShapes`).
 
 ### Tipografia
@@ -437,6 +442,7 @@ Resolvidos na fundação: AGP 9.5.3 + Gradle 9.6.0, `gradlew` executável, teste
 | 30 | 2026-12-09 | Roboto Condensed do sistema (`sans-serif-condensed`) nos títulos e números grandes | Cara de instrumento e nomes longos cabem, sem embutir fonte | Proposta |
 | 31 | 2026-12-09 | Painéis claros com borda sobre fundo "chassi"; teal sólido marca o que está ativo | Pedido do dono: o Material padrão ficava cinza sobre cinza, "sem vida" | Proposta |
 | 32 | 2026-12-09 | Dias e exercícios mudam de ordem ao segurar e arrastar (biblioteca `sh.calvin.reorderable`); as setas saem | Mais direto que tocar várias vezes numa seta | Dono (biblioteca: proposta) |
+| 33 | 2026-12-10 | Menu ⋮ da divisão (renomear, editar dias, excluir); renomear/excluir dia só no modo "Editar dias". Substitui o "renomear/excluir na label" da decisão 28 | Lápis e lixeira em todo dia poluíam a tela | Dono (formato do menu e do modo: proposta) |
 
 ## 14. Questões em aberto
 
