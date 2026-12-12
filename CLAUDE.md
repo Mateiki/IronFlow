@@ -316,10 +316,11 @@ Base grafite neutra, um destaque frio de precisão ("Flow") e âmbar para sugest
   só o cabeçalho viajar. A ordem vai para o banco só ao soltar. Para leitor de tela, o mesmo item oferece as
   ações "Mover para cima/baixo".
 
-### Logo (proposta)
+### Logo
 
-Uma barra com três anilhas que crescem da esquerda para a direita, mais a trava: ferro e progressão no mesmo
-desenho. As anilhas menores são teal, a maior é âmbar ("carga") e a barra é cinza-aço.
+Uma barra clássica vista de frente, simétrica (escolhida pelo dono). De cada lado: anilha grande em teal na ponta,
+anilha menor em âmbar e a trava. Barra e travas são cinza-aço. No ícone, o desenho ocupa x 22–86 e y 35–73 da
+grade de 108 e cabe no círculo seguro de 66 dp.
 
 - Ícone do app: adaptativo (`mipmap-anydpi-v26`) com fundo grafite `#11171A`, marca em `ic_launcher_foreground.xml`
   e camada monocromática para ícones temáticos (Android 13+). No Android 7.x (sem ícone adaptativo) vale o vetor
@@ -443,6 +444,7 @@ Resolvidos na fundação: AGP 9.5.3 + Gradle 9.6.0, `gradlew` executável, teste
 | 31 | 2026-12-09 | Painéis claros com borda sobre fundo "chassi"; teal sólido marca o que está ativo | Pedido do dono: o Material padrão ficava cinza sobre cinza, "sem vida" | Proposta |
 | 32 | 2026-12-09 | Dias e exercícios mudam de ordem ao segurar e arrastar (biblioteca `sh.calvin.reorderable`); as setas saem | Mais direto que tocar várias vezes numa seta | Dono (biblioteca: proposta) |
 | 33 | 2026-12-10 | Menu ⋮ da divisão (renomear, editar dias, excluir); renomear/excluir dia só no modo "Editar dias". Substitui o "renomear/excluir na label" da decisão 28 | Lápis e lixeira em todo dia poluíam a tela | Dono (formato do menu e do modo: proposta) |
+| 34 | 2026-12-11 | Logo: barra clássica simétrica (anilhas grandes teal, menores âmbar) sobre grafite. Substitui o desenho da decisão 29; o ícone continua só em vetor | O dono achou o ícone anterior feio e escolheu entre três opções | Dono |
 
 ## 14. Questões em aberto
 
