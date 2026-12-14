@@ -9,6 +9,7 @@ import com.example.ironflow.R
 import com.example.ironflow.core.model.Equipment
 import com.example.ironflow.core.model.ExerciseTarget
 import com.example.ironflow.core.model.MuscleGroup
+import com.example.ironflow.core.model.SetGroup
 import com.example.ironflow.core.util.Weight
 import com.example.ironflow.core.util.WeightUnit
 import java.util.Locale
@@ -61,19 +62,37 @@ fun currentLocale(): Locale = LocalLocale.current.platformLocale
 fun formatWeight(grams: Int, unit: WeightUnit): String =
   stringResource(R.string.target_weight, Weight.format(grams, unit, currentLocale()), stringResource(unit.symbolRes()))
 
-/** Resumo do alvo: "3 × 8–12 · 60 kg · descanso 90 s". */
+/**
+ * Resumo do alvo, uma linha por grupo de séries:
+ * ```
+ * 1 × 12 · 30 kg · aquecimento
+ * 3 × 8 · 60 kg · descanso 90 s
+ * ```
+ * Com [repRange] desligado, cada grupo mostra só as repetições mínimas (o número fixo).
+ */
 @Composable
-fun formatTarget(target: ExerciseTarget, unit: WeightUnit): String {
+fun formatTarget(target: ExerciseTarget, unit: WeightUnit, repRange: Boolean): String {
+  val separator = stringResource(R.string.target_separator)
+  val lines = target.groups.map { formatSetGroup(it, unit, repRange) }.toMutableList()
+  target.restSeconds?.let { rest ->
+    lines[lines.lastIndex] = lines.last() + separator + stringResource(R.string.target_rest, rest)
+  }
+  return lines.joinToString("\n")
+}
+
+/** "3 × 8–12 · 60 kg", ou "3 × 8 · 60 kg" com repetições fixas; o aquecimento leva o sufixo. */
+@Composable
+fun formatSetGroup(group: SetGroup, unit: WeightUnit, repRange: Boolean): String {
   val parts = buildList {
     add(
-      if (target.repsMin == target.repsMax) {
-        stringResource(R.string.target_sets_reps_fixed, target.sets, target.repsMin)
+      if (!repRange || group.repsMin == group.repsMax) {
+        stringResource(R.string.target_sets_reps_fixed, group.sets, group.repsMin)
       } else {
-        stringResource(R.string.target_sets_reps, target.sets, target.repsMin, target.repsMax)
+        stringResource(R.string.target_sets_reps, group.sets, group.repsMin, group.repsMax)
       }
     )
-    target.weightGrams?.let { add(formatWeight(it, unit)) }
-    target.restSeconds?.let { add(stringResource(R.string.target_rest, it)) }
+    group.weightGrams?.let { add(formatWeight(it, unit)) }
   }
-  return parts.joinToString(stringResource(R.string.target_separator))
+  val text = parts.joinToString(stringResource(R.string.target_separator))
+  return if (group.isWarmup) stringResource(R.string.target_warmup_suffix, text) else text
 }

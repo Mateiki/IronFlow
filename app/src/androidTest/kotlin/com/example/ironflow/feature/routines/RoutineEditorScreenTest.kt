@@ -8,17 +8,27 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.filterToOne
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.example.ironflow.R
 import com.example.ironflow.core.designsystem.theme.IronFlowTheme
 import com.example.ironflow.core.model.ExerciseTarget
+import com.example.ironflow.core.model.SetGroup
 import com.example.ironflow.core.util.WeightUnit
+import com.example.ironflow.domain.progression.ProgressionStatus
+import com.example.ironflow.domain.progression.ProgressionStep
+import com.example.ironflow.domain.progression.SetGroupKey
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -26,7 +36,9 @@ import org.junit.Test
 class RoutineEditorScreenTest {
   @get:Rule val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
-  private fun string(id: Int, vararg args: Any) = composeTestRule.activity.getString(id, *args)
+  // Sem argumentos, getString(id) não formata: textos com "%" literal (ex.: "+10%") ficam intactos.
+  private fun string(id: Int, vararg args: Any): String =
+    if (args.isEmpty()) composeTestRule.activity.getString(id) else composeTestRule.activity.getString(id, *args)
 
   /**
    * O texto do nome do dia. O nó mesclado é o cabeçalho inteiro, cujo centro cai nos botões; este
@@ -34,7 +46,9 @@ class RoutineEditorScreenTest {
    */
   private fun dayLabel(name: String) = composeTestRule.onNodeWithText(name, useUnmergedTree = true)
 
-  private fun state(expanded: Boolean) =
+  private val supinoWarmup = SetGroup(sets = 1, repsMin = 12, repsMax = 12, weightGrams = 10_000, isWarmup = true)
+
+  private fun state(expanded: Boolean, progress: ProgressionStatus? = null, repRange: Boolean = false) =
     RoutineEditorUiState.Success(
       routineName = "ABC",
       days =
@@ -44,14 +58,21 @@ class RoutineEditorScreenTest {
             name = "Treino A",
             exercises =
               listOf(
-                RoutineExerciseUi(1, "Supino reto", ExerciseTarget()),
+                RoutineExerciseUi(
+                  1,
+                  "Supino reto",
+                  ExerciseTarget(listOf(supinoWarmup, SetGroup(sets = 3, repsMin = 10, repsMax = 10, weightGrams = 22_000))),
+                  suggestedWeights = if (progress?.nextStep == ProgressionStep.WEIGHT) listOf(null, 24_200) else emptyList(),
+                ),
                 RoutineExerciseUi(2, "Remada curvada", ExerciseTarget()),
               ),
             isExpanded = expanded,
+            progress = progress,
           ),
           DayUi(id = 8, name = "Treino B", exercises = emptyList(), isExpanded = false),
         ),
       weightUnit = WeightUnit.KG,
+      repRangeEnabled = repRange,
     )
 
   /** Abre o menu ⋮ da divisão e entra no modo de edição dos dias. */
@@ -66,15 +87,24 @@ class RoutineEditorScreenTest {
   private fun deleteDayButton(name: String) =
     composeTestRule.onNodeWithContentDescription(string(R.string.day_delete_action, name))
 
+  private fun removeExerciseButton(name: String, day: String) =
+    composeTestRule.onNodeWithContentDescription(string(R.string.routine_exercise_delete_action, name, day))
+
   private fun setScreen(
     expanded: Boolean,
     onBack: () -> Unit = {},
     onToggleDay: (Long) -> Unit = {},
     onMoveExercise: (Long, Int) -> Unit = { _, _ -> },
     onMoveDay: (Long, Int) -> Unit = { _, _ -> },
+    progress: ProgressionStatus? = null,
+    repRange: Boolean = false,
+    onUpdateTarget: (Long, ExerciseTarget) -> Unit = { _, _ -> },
+    onRemoveExercise: (Long) -> Unit = {},
+    onApplyProgression: (Long, Map<SetGroupKey, Int?>) -> Unit = { _, _ -> },
+    onSkipProgression: (Long) -> Unit = {},
   ) {
     // Abre e fecha os dias como o ViewModel: cada toque gera uma lista nova de dias.
-    var uiState by mutableStateOf(state(expanded))
+    var uiState by mutableStateOf(state(expanded, progress, repRange))
     composeTestRule.setContent {
       IronFlowTheme {
         RoutineEditorScreen(
@@ -94,13 +124,104 @@ class RoutineEditorScreenTest {
           onRenameDay = { _, _ -> },
           onDeleteDay = {},
           onAddExercise = {},
-          onUpdateTarget = { _, _ -> },
-          onRemoveExercise = {},
+          onUpdateTarget = onUpdateTarget,
+          onRemoveExercise = onRemoveExercise,
           onMoveExercise = onMoveExercise,
           onMoveDay = onMoveDay,
+          onApplyProgression = onApplyProgression,
+          onSkipProgression = onSkipProgression,
         )
       }
     }
+  }
+
+  private val repStepDue = ProgressionStatus(workoutsDone = 3, workoutsNeeded = 3, nextStep = ProgressionStep.REPS)
+
+  @Test
+  fun noProgressionDue_showsNoSuggestion() {
+    setScreen(
+      expanded = false,
+      progress = ProgressionStatus(workoutsDone = 2, workoutsNeeded = 3, nextStep = ProgressionStep.REPS),
+    )
+    composeTestRule.onNodeWithText(string(R.string.progression_due_reps_title)).assertDoesNotExist()
+  }
+
+  @Test
+  fun repStepDue_showsSuggestionEvenCollapsed_andApplies() {
+    val applied = mutableListOf<Pair<Long, Map<SetGroupKey, Int?>>>()
+    setScreen(expanded = false, progress = repStepDue, onApplyProgression = { id, weights -> applied += id to weights })
+
+    composeTestRule.onNodeWithText(string(R.string.progression_due_reps_title)).assertIsDisplayed()
+    composeTestRule.onNodeWithText(string(R.string.progression_apply)).performClick()
+
+    assertEquals(listOf(7L to emptyMap<SetGroupKey, Int?>()), applied)
+  }
+
+  @Test
+  fun skip_callsSkipForTheDay() {
+    val skipped = mutableListOf<Long>()
+    setScreen(expanded = false, progress = repStepDue, onSkipProgression = { skipped += it })
+
+    composeTestRule.onNodeWithText(string(R.string.progression_skip)).performClick()
+
+    assertEquals(listOf(7L), skipped)
+  }
+
+  @Test
+  fun weightStep_reviewsTheSuggestedWeightBeforeApplying() {
+    val applied = mutableListOf<Pair<Long, Map<SetGroupKey, Int?>>>()
+    setScreen(
+      expanded = false,
+      progress = repStepDue.copy(nextStep = ProgressionStep.WEIGHT, repSteps = 2),
+      onApplyProgression = { id, weights -> applied += id to weights },
+    )
+
+    composeTestRule.onNodeWithText(string(R.string.progression_due_weight_title)).assertIsDisplayed()
+    composeTestRule.onNodeWithText(string(R.string.progression_apply)).performClick()
+    // Nada muda antes de revisar os pesos.
+    assertEquals(emptyList<Pair<Long, Map<SetGroupKey, Int?>>>(), applied)
+
+    // O aquecimento não aparece. 24,2 kg sugeridos viram os 24 kg que existem; a remada segue sem carga.
+    val field = composeTestRule.onAllNodes(hasSetTextAction())[0]
+    field.performTextReplacement("24")
+    composeTestRule
+      .onAllNodesWithText(string(R.string.progression_apply))
+      .filterToOne(hasAnyAncestor(isDialog()))
+      .performClick()
+
+    assertEquals(listOf(7L to mapOf(SetGroupKey(1L, 1) to 24_000, SetGroupKey(2L, 0) to null)), applied)
+  }
+
+  @Test
+  fun fixedReps_showOneNumber_andRangeShowsBoth() {
+    setScreen(expanded = true)
+    // Remada com o alvo padrão (3 × 8–12): desligado, mostra só o número fixo.
+    composeTestRule.onNodeWithText("3 × 8", substring = true).assertIsDisplayed()
+    composeTestRule.onNodeWithText("8–12", substring = true).assertDoesNotExist()
+    // O aquecimento do supino aparece numa linha própria.
+    val weight = string(R.string.target_weight, "10", string(R.string.unit_kg))
+    composeTestRule
+      .onNodeWithText(string(R.string.target_warmup_suffix, "1 × 12 · $weight"), substring = true)
+      .assertIsDisplayed()
+  }
+
+  @Test
+  fun repRangeOn_showsMinAndMax() {
+    setScreen(expanded = true, repRange = true)
+    composeTestRule.onNodeWithText("3 × 8–12", substring = true).assertIsDisplayed()
+  }
+
+  @Test
+  fun targetEditor_addsAWarmupBeforeTheWorkingSets() {
+    val saved = mutableListOf<Pair<Long, ExerciseTarget>>()
+    setScreen(expanded = true, onUpdateTarget = { id, target -> saved += id to target })
+
+    composeTestRule.onNodeWithText("Remada curvada").performClick()
+    composeTestRule.onNodeWithText(string(R.string.target_add_warmup)).performClick()
+    composeTestRule.onNodeWithText(string(R.string.action_save)).performClick()
+
+    val warmup = SetGroup(sets = 1, repsMin = 12, repsMax = 12, isWarmup = true)
+    assertEquals(listOf(2L to ExerciseTarget(listOf(warmup, SetGroup()))), saved)
   }
 
   @Test
@@ -140,6 +261,31 @@ class RoutineEditorScreenTest {
     composeTestRule.onNodeWithText(string(R.string.action_done)).performClick()
     renameDayButton("Treino A").assertDoesNotExist()
     deleteDayButton("Treino B").assertDoesNotExist()
+  }
+
+  @Test
+  fun exerciseTrash_appearsOnlyInEditMode_andAsksBeforeRemoving() {
+    val removed = mutableListOf<Long>()
+    setScreen(expanded = true, onRemoveExercise = { removed += it })
+    removeExerciseButton("Supino reto", "Treino A").assertDoesNotExist()
+
+    enterEditMode()
+    removeExerciseButton("Remada curvada", "Treino A").assertIsDisplayed()
+    removeExerciseButton("Supino reto", "Treino A").performClick()
+    // Pergunta antes; o toque na lixeira não abre o editor do alvo.
+    composeTestRule
+      .onNodeWithText(string(R.string.routine_exercise_delete_confirm_title, "Supino reto"))
+      .assertIsDisplayed()
+    composeTestRule.onNodeWithText(string(R.string.target_add_sets)).assertDoesNotExist()
+    composeTestRule.onNodeWithText(string(R.string.action_cancel)).performClick()
+    assertEquals(emptyList<Long>(), removed)
+
+    removeExerciseButton("Supino reto", "Treino A").performClick()
+    composeTestRule.onNodeWithText(string(R.string.action_remove)).performClick()
+    assertEquals(listOf(1L), removed)
+
+    composeTestRule.onNodeWithText(string(R.string.action_done)).performClick()
+    removeExerciseButton("Remada curvada", "Treino A").assertDoesNotExist()
   }
 
   @Test

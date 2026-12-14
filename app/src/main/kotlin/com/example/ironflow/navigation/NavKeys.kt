@@ -15,3 +15,8 @@ import kotlinx.serialization.Serializable
 @Serializable data class ExercisePickerKey(val dayId: Long) : NavKey
 
 @Serializable data object SettingsKey : NavKey
+
+@Serializable data object CalendarKey : NavKey
+
+/** Explicação da progressão de carga, aberta pelo "?" nos Ajustes. */
+@Serializable data object ProgressionHelpKey : NavKey

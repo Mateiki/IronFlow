@@ -22,6 +22,7 @@
 
     <!-- Navegação -->
     <string name="nav_routines">Splits</string>
+    <string name="nav_calendar">Calendar</string>
     <string name="nav_exercises">Exercises</string>
     <string name="nav_settings">Settings</string>
 
@@ -68,16 +69,26 @@
     <string name="routine_exercise_move_up">Move up</string>
     <string name="routine_exercise_move_down">Move down</string>
     <string name="routine_exercise_remove">Remove from day</string>
+    <string name="routine_exercise_delete_action">Remove %1$s from day %2$s</string>
+    <string name="routine_exercise_delete_confirm_title">Remove %1$s?</string>
+    <string name="routine_exercise_delete_confirm_body">It leaves day %1$s, along with its sets. Workout history is kept.</string>
     <string name="target_sets_reps">%1$d × %2$d–%3$d</string>
     <string name="target_sets_reps_fixed">%1$d × %2$d</string>
     <!--   (espaço inseparável) impede a quebra de linha entre número e unidade. -->
     <string name="target_weight">%1$s %2$s</string>
     <string name="target_rest">rest %1$d s</string>
     <string name="target_separator" translatable="false">" · "</string>
+    <string name="target_warmup_suffix">%1$s · warm-up</string>
     <string name="target_sets">Sets</string>
+    <string name="target_reps">Reps</string>
     <string name="target_reps_min">Min reps</string>
     <string name="target_reps_max">Max reps</string>
-    <string name="target_weight_label">Target load (%1$s)</string>
+    <string name="target_group">Group %1$d</string>
+    <string name="target_group_remove">Remove group %1$d</string>
+    <string name="target_warmup">Warm-up</string>
+    <string name="target_add_sets">Add sets</string>
+    <string name="target_add_warmup">Add warm-up</string>
+    <string name="target_weight_label">Load (%1$s)</string>
     <string name="target_weight_hint">Optional</string>
     <string name="target_rest_label">Rest between sets</string>
     <string name="target_rest_default">Default</string>
@@ -140,4 +151,90 @@
     <string name="settings_language_body">Opens the Android language settings for IronFlow.</string>
     <string name="settings_about_version" translatable="false">IronFlow %1$s</string>
     <string name="settings_about_offline">Works offline. Your workouts stay on this device.</string>
+    <string name="settings_progression">Load progression</string>
+    <string name="settings_progression_body">Suggests when to add reps and weight, based on the workouts in your Calendar.</string>
+    <string name="settings_progression_help">How load progression works</string>
+    <string name="settings_progression_normal">Normal</string>
+    <string name="settings_progression_intense">Intense</string>
+    <string name="settings_progression_custom">Custom</string>
+    <string name="settings_progression_custom_workouts">Workouts per rep increase</string>
+    <string name="settings_progression_custom_rep_steps">Rep increases before weight</string>
+    <plurals name="progression_plan_summary">
+        <item quantity="one">+%1$d reps every %2$d workout of the same day. Weight +%3$d%% every %4$d.</item>
+        <item quantity="other">+%1$d reps every %2$d workouts of the same day. Weight +%3$d%% every %4$d.</item>
+    </plurals>
+    <string name="settings_rep_range">Minimum and maximum reps</string>
+    <string name="settings_rep_range_off_body">Off: each set group has a fixed rep count, like 3 × 8.</string>
+    <string name="settings_rep_range_on_body">On: each set group has a rep range, like 3 × 8–12.</string>
+
+    <!-- Calendar of completed workouts -->
+    <string name="calendar_title">Calendar</string>
+    <string name="calendar_previous_month">Previous month</string>
+    <string name="calendar_next_month">Next month</string>
+    <string name="calendar_today">Today</string>
+    <plurals name="calendar_workouts">
+        <item quantity="one">%d workout</item>
+        <item quantity="other">%d workouts</item>
+    </plurals>
+    <string name="calendar_month_none">No workouts</string>
+    <string name="calendar_day_empty">No workouts logged on this day.</string>
+    <string name="calendar_log_workout">Log workout</string>
+    <string name="calendar_log_confirm">Log</string>
+    <string name="calendar_log_routine">Split</string>
+    <string name="calendar_log_day">Day</string>
+    <string name="calendar_future_day">You can only log workouts for today or earlier.</string>
+    <string name="calendar_no_routines">Create a split in Splits to log workouts.</string>
+    <string name="calendar_deleted_day">Deleted day</string>
+    <string name="calendar_workout_remove">Remove %1$s</string>
+    <string name="calendar_remove_confirm_title">Remove this workout?</string>
+    <string name="calendar_remove_confirm_body">%1$s on %2$s. The progression count for that day goes down by 1.</string>
+    <string name="action_remove">Remove</string>
+
+    <!-- Load progression in the split -->
+    <plurals name="day_progress">
+        <item quantity="one">%1$d/%2$d workout</item>
+        <item quantity="other">%1$d/%2$d workouts</item>
+    </plurals>
+    <string name="progression_due_reps_title">Progression: +2 reps</string>
+    <plurals name="progression_due_reps_body">
+        <item quantity="one">%1$d workout of %2$s done. The reps of every exercise in the day go up by 2. Warm-ups stay the same.</item>
+        <item quantity="other">%1$d workouts of %2$s done. The reps of every exercise in the day go up by 2. Warm-ups stay the same.</item>
+    </plurals>
+    <string name="progression_due_weight_title" formatted="false">Progression: weight +10%</string>
+    <plurals name="progression_due_weight_body">
+        <item quantity="one">%1$d rep increase done. Reps go down %2$d and the weight goes up. Check the weights before applying.</item>
+        <item quantity="other">%1$d rep increases done. Reps go down %2$d and the weight goes up. Check the weights before applying.</item>
+    </plurals>
+    <string name="progression_apply">Apply</string>
+    <string name="progression_skip">Skip</string>
+    <string name="progression_weight_dialog_title">Weight +10%% · %1$s</string>
+    <string name="progression_weight_dialog_body">Reps −%1$d on every exercise except warm-ups. The suggested weight is +10%%: adjust it to the weights you have.</string>
+    <string name="progression_weight_group_before">%1$s · was %2$s</string>
+    <string name="progression_weight_group_before_none">%1$s · no weight</string>
+    <string name="progression_weight_field">New weight (%1$s)</string>
+
+    <!-- Progression help screen -->
+    <string name="progression_help_title">Load progression</string>
+    <string name="progression_help_intro">IronFlow counts the workouts you log in the Calendar and tells you, for each day of your split, when to add reps or weight.</string>
+    <string name="progression_help_cycle_title">The cycle</string>
+    <string name="progression_help_cycle_body" formatted="false">Each day (Workout A, Workout B…) counts its own workouts. At each step, the reps of every exercise in the day go up by 2. After 2 increases, reps go back to where they started and the weight goes up 10%. Then the cycle starts again. Warm-up sets stay the same.</string>
+    <string name="progression_help_weight_title" formatted="false">Weight +10%, adjusted by you</string>
+    <string name="progression_help_weight_body" formatted="false">10% rarely lands on a weight that exists. So the weight is a suggestion you correct before applying: 22 kg becomes a suggested 24.2 kg, and you enter 24 kg.</string>
+    <string name="progression_help_modes_title">Normal, Intense or Custom</string>
+    <string name="progression_help_normal_body">+2 reps every 3 workouts of the day; weight goes up every 9. Doing the day 2× a week, weight goes up every 4½ weeks.</string>
+    <string name="progression_help_intense_body">+2 reps every 2 workouts of the day; weight goes up every 6. Doing the day 2× a week, weight goes up every 3 weeks. For fast recoverers.</string>
+    <string name="progression_help_custom_body">You choose both numbers: how many workouts for each +2 reps, and how many rep increases before the weight goes up.</string>
+    <string name="progression_help_example_title">Example: %1$s</string>
+    <plurals name="progression_help_example_body">
+        <item quantity="one">3 sets of %1$d rep with %2$s.</item>
+        <item quantity="other">3 sets of %1$d reps with %2$s.</item>
+    </plurals>
+    <string name="progression_help_col_workouts">Workouts</string>
+    <string name="progression_help_col_reps">Reps</string>
+    <string name="progression_help_col_weight">Weight</string>
+    <string name="progression_help_split_title">Do each workout 2× a week</string>
+    <string name="progression_help_split_body">For more hypertrophy, build your split so the same day is done twice a week: each muscle is trained twice and the count moves at the right pace. Doing a day once a week, each step takes twice as long.</string>
+    <string name="progression_help_split_examples">Examples: A/B over 4 days (A, B, A, B). Push Pull Legs over 6 days (Push, Pull, Legs, twice). Upper/Lower over 4 days.</string>
+    <string name="progression_help_control_title">You decide</string>
+    <string name="progression_help_control_body">When a day completes the workouts for a step, it shows the suggestion with Apply and Skip. Your split only changes when you tap Apply. Skip resets the count and keeps your place in the cycle. When you turn progression on, every day starts counting from zero.</string>
 </resources>
