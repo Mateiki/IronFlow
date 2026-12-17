@@ -100,6 +100,7 @@ import com.example.ironflow.core.util.WeightUnit
 import com.example.ironflow.domain.progression.ProgressionStatus
 import com.example.ironflow.domain.progression.ProgressionStep
 import com.example.ironflow.domain.progression.SetGroupKey
+import com.example.ironflow.feature.share.ShareCodeDialog
 import sh.calvin.reorderable.ReorderableColumn
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -116,6 +117,7 @@ fun RoutineEditorScreen(
     ),
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+  val shareCode by viewModel.shareCode.collectAsStateWithLifecycle()
   RoutineEditorScreen(
     uiState = uiState,
     nextDayName = { viewModel.nextDayName },
@@ -133,6 +135,9 @@ fun RoutineEditorScreen(
     onMoveDay = viewModel::moveDay,
     onApplyProgression = viewModel::applyProgression,
     onSkipProgression = viewModel::skipProgression,
+    shareCode = shareCode,
+    onShare = viewModel::share,
+    onDismissShare = viewModel::dismissShare,
     modifier = modifier,
   )
 }
@@ -156,6 +161,9 @@ fun RoutineEditorScreen(
   onMoveDay: (dayId: Long, toIndex: Int) -> Unit,
   onApplyProgression: (dayId: Long, weights: Map<SetGroupKey, Int?>) -> Unit,
   onSkipProgression: (dayId: Long) -> Unit,
+  shareCode: String?,
+  onShare: () -> Unit,
+  onDismissShare: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   // Diálogos abertos sobrevivem à rotação da tela.
@@ -201,6 +209,7 @@ fun RoutineEditorScreen(
               RoutineMenu(
                 onRename = { showRenameRoutine = true },
                 onEditDays = { isEditing = true },
+                onShare = onShare,
                 onDelete = { showDeleteRoutine = true },
               )
             }
@@ -338,6 +347,7 @@ fun RoutineEditorScreen(
         onDismiss = { removingExerciseId = null },
       )
     }
+  shareCode?.let { code -> ShareCodeDialog(routineName = success.routineName, code = code, onDismiss = onDismissShare) }
   success.days
     .firstOrNull { it.id == applyingWeightDayId && it.isProgressionDue }
     ?.let { day ->
@@ -376,11 +386,11 @@ fun RoutineEditorScreen(
 }
 
 /**
- * Menu ⋮ da divisão. Tudo o que altera a divisão fica aqui, fora da lista, para os cartões dos dias
+ * Menu ⋮ da divisão. Tudo o que altera ou compartilha a divisão fica aqui, fora da lista, para os cartões dos dias
  * mostrarem só o treino. Excluir vem por último, separado e em vermelho.
  */
 @Composable
-private fun RoutineMenu(onRename: () -> Unit, onEditDays: () -> Unit, onDelete: () -> Unit) {
+private fun RoutineMenu(onRename: () -> Unit, onEditDays: () -> Unit, onShare: () -> Unit, onDelete: () -> Unit) {
   var expanded by remember { mutableStateOf(false) }
   Box {
     IconButton(onClick = { expanded = true }) {
@@ -402,6 +412,13 @@ private fun RoutineMenu(onRename: () -> Unit, onEditDays: () -> Unit, onDelete: 
         onClick = {
           expanded = false
           onEditDays()
+        },
+      )
+      DropdownMenuItem(
+        text = { Text(stringResource(R.string.routine_share)) },
+        onClick = {
+          expanded = false
+          onShare()
         },
       )
       HorizontalDivider()
@@ -1102,6 +1119,9 @@ private fun PreviewContent() {
     onMoveDay = { _, _ -> },
     onApplyProgression = { _, _ -> },
     onSkipProgression = {},
+    shareCode = null,
+    onShare = {},
+    onDismissShare = {},
   )
 }
 

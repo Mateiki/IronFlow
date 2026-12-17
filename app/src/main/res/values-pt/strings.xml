@@ -236,4 +236,28 @@
     <string name="progression_help_split_examples">Exemplos: A/B em 4 dias (A, B, A, B). Push Pull Legs em 6 dias (Push, Pull, Legs, duas vezes). Superior/Inferior em 4 dias.</string>
     <string name="progression_help_control_title">Você decide</string>
     <string name="progression_help_control_body">Quando um dia completa os treinos do passo, ele mostra a sugestão com Aplicar e Pular. A divisão só muda quando você toca em Aplicar. Pular zera a contagem e mantém o ponto do ciclo. Ao ligar a progressão, a contagem de todos os dias começa do zero.</string>
+    <string name="action_close">Fechar</string>
+    <!-- Código de compartilhamento (CLAUDE.md §7) -->
+    <string name="routine_share">Compartilhar</string>
+    <string name="share_title">Compartilhar divisão</string>
+    <string name="share_body">Quem receber o código cola no IronFlow e ganha uma cópia da divisão: dias, exercícios, séries e cargas. Seu histórico e sua progressão ficam neste aparelho.</string>
+    <string name="share_copy">Copiar código</string>
+    <string name="share_copied">Código copiado</string>
+    <string name="share_send">Enviar</string>
+    <string name="share_chooser_title">Enviar divisão</string>
+    <string name="share_clip_label">Código do IronFlow</string>
+    <string name="share_message">Divisão do IronFlow: %1$s\nPara importar, copie esta mensagem e toque em Importar código na tela Divisões.\n\n%2$s</string>
+    <string name="import_code">Importar código</string>
+    <string name="import_title">Importar divisão</string>
+    <string name="import_code_label">Código</string>
+    <string name="import_clear">Limpar</string>
+    <string name="import_paste">Colar</string>
+    <string name="import_action">Importar divisão</string>
+    <string name="import_hint">Cole o código que você recebeu. A mensagem inteira também serve.</string>
+    <string name="import_error_no_code">Nenhum código encontrado. Os códigos do IronFlow começam com IF1-.</string>
+    <string name="import_error_invalid">Código inválido. Confira se ele foi copiado inteiro.</string>
+    <string name="import_error_newer_version">Este código é de uma versão mais nova do IronFlow. Atualize o app para importar.</string>
+    <string name="import_error_unknown_exercise">Este código usa exercícios que esta versão do IronFlow ainda não tem. Atualize o app para importar.</string>
+    <string name="import_new_exercises">Entram na sua biblioteca: %1$s</string>
+    <string name="import_not_included">O histórico, a progressão e o descanso de quem enviou não vêm junto.</string>
 </resources>

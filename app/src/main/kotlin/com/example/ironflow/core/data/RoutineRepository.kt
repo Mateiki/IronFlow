@@ -271,7 +271,7 @@ private fun targetOf(entity: RoutineExerciseEntity, groups: List<RoutineSetGroup
   }
 }
 
-private fun ExerciseTarget.toGroupEntities(routineExerciseId: Long): List<RoutineSetGroupEntity> =
+internal fun ExerciseTarget.toGroupEntities(routineExerciseId: Long): List<RoutineSetGroupEntity> =
   groups.mapIndexed { index, group ->
     RoutineSetGroupEntity(
       routineExerciseId = routineExerciseId,

@@ -4,12 +4,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ironflow.core.data.ExerciseNameResolver
 import com.example.ironflow.core.data.RoutineRepository
+import com.example.ironflow.core.data.RoutineShareRepository
 import com.example.ironflow.core.datastore.UserPreferencesRepository
 import com.example.ironflow.core.model.DayProgression
 import com.example.ironflow.core.model.ExerciseTarget
 import com.example.ironflow.domain.progression.LoadProgression
 import com.example.ironflow.domain.progression.ProgressionStep
 import com.example.ironflow.domain.progression.SetGroupKey
+import com.example.ironflow.domain.sharecode.ShareCodeCodec
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -17,6 +19,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -29,6 +32,7 @@ constructor(
   @Assisted private val routineId: Long,
   private val routineRepository: RoutineRepository,
   private val nameResolver: ExerciseNameResolver,
+  private val shareRepository: RoutineShareRepository,
   preferencesRepository: UserPreferencesRepository,
 ) : ViewModel() {
   @AssistedFactory
@@ -38,6 +42,11 @@ constructor(
 
   /** Dias abertos na tela. `null` até o usuário mexer: aí só o primeiro dia aparece aberto. */
   private val expandedDayIds = MutableStateFlow<Set<Long>?>(null)
+
+  private val mutableShareCode = MutableStateFlow<String?>(null)
+
+  /** Código de compartilhamento da divisão, enquanto o diálogo de compartilhar está aberto. */
+  val shareCode: StateFlow<String?> = mutableShareCode.asStateFlow()
 
   val uiState: StateFlow<RoutineEditorUiState> =
     combine(
@@ -162,6 +171,15 @@ constructor(
     val repSteps =
       LoadProgression.stateAfterApplying(status.nextStep, DayProgression(repSteps = status.repSteps), 0).repSteps
     viewModelScope.launch { routineRepository.applyProgressionStep(dayId, targets, repSteps) }
+  }
+
+  /** Gera o código da divisão (CLAUDE.md §7) e abre o diálogo de compartilhar. */
+  fun share() {
+    viewModelScope.launch { mutableShareCode.value = shareRepository.sharedPlan(routineId)?.let(ShareCodeCodec::encode) }
+  }
+
+  fun dismissShare() {
+    mutableShareCode.value = null
   }
 
   /** Pula o passo pendente: a contagem recomeça e o mesmo passo volta depois. */

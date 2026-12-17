@@ -11,18 +11,25 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.LineBreak
@@ -44,6 +51,7 @@ import com.example.ironflow.core.model.RoutineSummary
 @Composable
 fun RoutinesScreen(
   onOpenRoutine: (Long) -> Unit,
+  onImportCode: () -> Unit,
   modifier: Modifier = Modifier,
   viewModel: RoutinesViewModel = hiltViewModel(),
 ) {
@@ -52,6 +60,7 @@ fun RoutinesScreen(
     uiState = uiState,
     onOpenRoutine = onOpenRoutine,
     onCreateRoutine = { name -> viewModel.createRoutine(name, onCreated = onOpenRoutine) },
+    onImportCode = onImportCode,
     modifier = modifier,
   )
 }
@@ -62,13 +71,19 @@ fun RoutinesScreen(
   uiState: RoutinesUiState,
   onOpenRoutine: (Long) -> Unit,
   onCreateRoutine: (String) -> Unit,
+  onImportCode: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   var showCreateDialog by rememberSaveable { mutableStateOf(false) }
 
   Scaffold(
     modifier = modifier,
-    topBar = { TopAppBar(title = { Text(stringResource(R.string.routines_title)) }) },
+    topBar = {
+      TopAppBar(
+        title = { Text(stringResource(R.string.routines_title)) },
+        actions = { RoutinesMenu(onImportCode = onImportCode) },
+      )
+    },
     floatingActionButton = {
       PrimaryActionButton(
         text = stringResource(R.string.routines_new),
@@ -84,7 +99,7 @@ fun RoutinesScreen(
         }
       is RoutinesUiState.Success ->
         if (uiState.routines.isEmpty()) {
-          EmptyRoutines(Modifier.fillMaxSize().padding(innerPadding))
+          EmptyRoutines(onImportCode = onImportCode, modifier = Modifier.fillMaxSize().padding(innerPadding))
         } else {
           LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -120,6 +135,26 @@ fun RoutinesScreen(
   }
 }
 
+/** Menu ⋮ da lista: importar uma divisão a partir de um código de compartilhamento. */
+@Composable
+private fun RoutinesMenu(onImportCode: () -> Unit) {
+  var expanded by remember { mutableStateOf(false) }
+  Box {
+    IconButton(onClick = { expanded = true }) {
+      Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.action_more))
+    }
+    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+      DropdownMenuItem(
+        text = { Text(stringResource(R.string.import_code)) },
+        onClick = {
+          expanded = false
+          onImportCode()
+        },
+      )
+    }
+  }
+}
+
 /** Cartão da divisão: o nome e, abaixo, os números (dias e exercícios) em destaque. */
 @Composable
 private fun RoutineCard(routine: RoutineSummary, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -145,7 +180,7 @@ private fun RoutineCard(routine: RoutineSummary, onClick: () -> Unit, modifier: 
 }
 
 @Composable
-private fun EmptyRoutines(modifier: Modifier = Modifier) {
+private fun EmptyRoutines(onImportCode: () -> Unit, modifier: Modifier = Modifier) {
   Column(
     modifier = modifier.padding(32.dp),
     verticalArrangement = Arrangement.Center,
@@ -165,6 +200,10 @@ private fun EmptyRoutines(modifier: Modifier = Modifier) {
       color = MaterialTheme.colorScheme.onSurfaceVariant,
       textAlign = TextAlign.Center,
     )
+    // Quem recebeu um código de outra pessoa começa por aqui.
+    TextButton(onClick = onImportCode, modifier = Modifier.padding(top = 16.dp)) {
+      Text(stringResource(R.string.import_code))
+    }
   }
 }
 
@@ -178,7 +217,7 @@ private val PreviewRoutines =
 @Composable
 private fun RoutinesScreenPreview() {
   IronFlowTheme(darkTheme = false) {
-    RoutinesScreen(RoutinesUiState.Success(PreviewRoutines), onOpenRoutine = {}, onCreateRoutine = {})
+    RoutinesScreen(RoutinesUiState.Success(PreviewRoutines), onOpenRoutine = {}, onCreateRoutine = {}, onImportCode = {})
   }
 }
 
@@ -186,6 +225,6 @@ private fun RoutinesScreenPreview() {
 @Composable
 private fun RoutinesScreenDarkPreview() {
   IronFlowTheme(darkTheme = true) {
-    RoutinesScreen(RoutinesUiState.Success(emptyList()), onOpenRoutine = {}, onCreateRoutine = {})
+    RoutinesScreen(RoutinesUiState.Success(emptyList()), onOpenRoutine = {}, onCreateRoutine = {}, onImportCode = {})
   }
 }

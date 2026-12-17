@@ -125,6 +125,9 @@ UI (Compose)  →  ViewModel  →  Domínio (Kotlin puro)  →  Dados (Repositor
   da tela). O modo é estado da tela (`rememberSaveable`), não do ViewModel.
 - Escolher um exercício para a rotina reaproveita a biblioteca (`ExercisePickerKey(dayId)` →
   `ExercisesMode.Picker`): a tela grava a inclusão e volta, sem passar resultado pela navegação.
+- Importar código (`ImportCodeKey`) abre por cima de Divisões. Texto recebido de outro app (§7) entra pelo
+  `SharedTextInbox`, nunca como argumento de navegação; ao importar, a tela sai da pilha e abre o editor da divisão
+  nova.
 
 ### Estrutura de pacotes (módulo único `:app`)
 
@@ -276,22 +279,53 @@ Permite enviar um plano completo como texto (por WhatsApp, por exemplo) e import
 - Carrega o plano inteiro: vários dias (A/B/C), exercícios e os grupos de séries de cada um (séries, faixa de
   repetições, **carga** e aquecimento).
 - Carrega **exercícios personalizados** (com o nome), já que eles não existem no outro aparelho.
-- Não carrega descanso entre séries, histórico nem dados de progressão.
+- Não carrega descanso entre séries, histórico nem dados de progressão: a contagem de treinos de cada dia e o passo
+  do ciclo (`DayProgression`) ficam com quem enviou, e o modo de progressão é preferência de cada aparelho. A cópia
+  importada começa do zero.
+- **Só código, sem link nem página web.** Nada passa por servidor; o texto viaja pelo app de mensagens do usuário.
 
-**Formato (proposta)**
+**Formato (implementado, versão 1)**
 ```
 IF1-<payload>
 ```
 - `IF` identifica o app e `1` é a versão do formato.
 - `payload` = Base64URL sem padding de ( Deflate( ProtoBuf(plano) ) + CRC-32 ), usando
-  `kotlinx-serialization-protobuf`.
-- Exercícios pré-carregados são referenciados pelo ID numérico estável; personalizados levam o nome em UTF-8.
-- Na importação, um exercício personalizado é associado a um existente com o mesmo nome; se não houver, é criado.
-- A importação **sempre cria um plano novo**, nunca sobrescreve um existente.
+  `kotlinx-serialization-protobuf`. Deflate cru (`nowrap`, compressão máxima); o CRC-32 é dos bytes comprimidos, em
+  4 bytes big-endian. Uma divisão de 2 dias e 5 exercícios dá ~110 caracteres.
+- O wire format fica em `domain/sharecode/ShareCodeWire.kt` (`PlanV1`, `DayV1`, `DayExerciseV1`, `SetGroupV1`,
+  `CustomExerciseV1`). **Números de campo e IDs de enum nunca mudam nem são reutilizados**; campo novo entra com
+  número novo e valor padrão (o decodificador ignora campos que não conhece). Grupo muscular e equipamento viajam
+  como IDs fixos (`wireId()`); um ID desconhecido vira `OTHER`.
+- Exercícios pré-carregados são referenciados pelo ID numérico estável (`BuiltinExercise.shareId`); personalizados
+  vão numa lista à parte, uma vez cada, com nome em UTF-8, grupo muscular e equipamento, e os dias apontam para eles
+  pelo índice (base 1).
+- O código é achado dentro de qualquer texto (a mensagem inteira serve): `IF<versão>-<base64url>`, sem letra ou
+  dígito colado antes. Versão maior que a suportada → "atualize o app"; qualquer outra falha → "código inválido".
+- Limites contra códigos malformados: 64 mil caracteres, 256 KiB descomprimidos, 100 dias, 200 exercícios por dia,
+  1.000 personalizados, nomes de até 500 caracteres, 1 a 10 grupos por exercício, carga até `Weight.MAX_GRAMS`.
 - **Compatibilidade para sempre:** códigos compartilhados vivem indefinidamente em conversas. O decodificador
-  precisa aceitar todas as versões já publicadas. Cada versão tem códigos de exemplo fixos nos testes, que precisam
-  continuar decodificando.
-- Código inválido ou corrompido (CRC não bate) mostra um erro claro; nunca derruba o app.
+  precisa aceitar todas as versões já publicadas. Cada versão tem códigos de exemplo fixos nos testes
+  (`ShareCodeCodecTest.decode_v1SampleCode_staysReadable`), que precisam continuar decodificando: nunca altere um
+  código fixo.
+- Código inválido ou corrompido (CRC não bate) mostra um erro claro; nunca derruba o app (`decode` não lança).
+
+**Importação**
+- **Sempre cria uma divisão nova**, nunca sobrescreve uma existente; importar duas vezes cria duas.
+- Pré-carregado: ID → `builtin_key` pelo catálogo. Se o ID não existe nesta versão do app, a importação é recusada
+  ("atualize o app") e nada é gravado.
+- Personalizado: associado a um personalizado ativo com o mesmo nome, ignorando acentos e maiúsculas (o mais antigo,
+  se houver mais de um); se não houver, é criado uma vez, mesmo que apareça em vários dias.
+- Descanso fica nulo (padrão do app) e a progressão de cada dia começa em 0/0. Tudo numa transação.
+- A tela mostra uma prévia (nome, dias, exercícios com o alvo, personalizados que entram na biblioteca) antes de
+  importar e, ao importar, abre o editor da divisão nova.
+
+**Onde fica na interface**
+- Exportar: menu ⋮ do editor da divisão → "Compartilhar". O diálogo mostra o código, "Copiar código" e "Enviar"
+  (folha de compartilhamento do Android, com uma mensagem que explica como importar).
+- Importar: menu ⋮ da tela Divisões → "Importar código" (também no estado vazio). Campo para colar, botão "Colar"
+  e "Importar divisão" na metade inferior.
+- Receber: o IronFlow aparece em "Compartilhar" para texto (`ACTION_SEND`, `text/plain`). A `MainActivity` põe o
+  texto no `SharedTextInbox` (`@ActivityRetainedScoped`) e abre a importação; o texto não vai na chave de navegação.
 
 ## 8. Guia de marca
 
@@ -447,12 +481,14 @@ grade de 108 e cabe no círculo seguro de 66 dp.
   séries de trabalho com reps e carga próprias), schema 3 com migração testada. Normal passa a 3 treinos por passo e
   2 aumentos por ciclo, com as reps voltando ao início no passo de carga; modo Customizada; ajuste "Repetições
   mínimas e máximas"; tela de ajuda com as tabelas da Normal e da Intensa.
+- **Código de compartilhamento (2026-12-17):** "Compartilhar" no editor da divisão (copiar ou enviar) e "Importar
+  código" na tela Divisões, com prévia antes de importar; o app aparece em "Compartilhar" para texto e acha o código
+  dentro da mensagem. Formato `IF1-` com código de exemplo fixo nos testes (§7).
 
 **Próximas funcionalidades do MVP**
 1. Registro de treino com séries (sessão a partir de um dia da rotina ou livre; DAOs de `session_exercise` e
    `set_entry`). O treino marcado no Calendário vira a forma rápida desse registro.
 2. Timer de descanso (depende da decisão em §14).
-3. Código de compartilhamento (`domain/sharecode/`; adicionar `kotlinx-serialization-protobuf`).
 
 **Pendências**
 - [ ] O caminho do projeto contém "Área" (não-ASCII) e está no OneDrive. O AGP recusa o build local. Mover para algo
@@ -516,6 +552,11 @@ Resolvidos na fundação: AGP 9.5.3 + Gradle 9.6.0, `gradlew` executável, teste
 | 46 | 2026-12-13 | Ajuste "Repetições mínimas e máximas": desligado (padrão) mostra e edita um número fixo de reps; ligado, a faixa | Pedido do dono; o exemplo dele usa reps fixas | Dono (padrão desligado: proposta) |
 | 47 | 2026-12-13 | Alvo do exercício como grupos de séries (`routine_set_group`), com marca de aquecimento; a progressão ignora o aquecimento; schema 3 | Um exercício pode ter séries diferentes (1 × 12 · 30 kg + 3 × 8 · 60 kg) | Dono (modelo: proposta) |
 | 48 | 2026-12-14 | Lixeira em cada exercício no modo "Editar dias", com confirmação; o histórico é mantido | Remover um exercício sem abrir o alvo dele | Dono (confirmação: proposta) |
+| 49 | 2026-12-17 | Compartilhar divisão só por código copia e cola, sem link nem página web | Nada de servidor; mantém o app offline (decisão 1) | Dono |
+| 50 | 2026-12-17 | O código não leva progressão (contagem de treinos e passo do ciclo de cada dia), modo de progressão, descanso nem histórico; a cópia começa do zero | Progressão é de quem treinou; para quem recebe não faz sentido | Dono |
+| 51 | 2026-12-17 | Formato `IF1-` implementado como na decisão 17, com grupos de séries e aquecimento, IDs fixos de grupo muscular e equipamento, limites de tamanho e código de exemplo fixo nos testes | Compatível para sempre e seguro contra códigos malformados | Proposta |
+| 52 | 2026-12-17 | Importação: sempre uma divisão nova, com prévia; personalizado reaproveita o de mesmo nome (sem acento/maiúsculas) ou é criado uma vez; pré-carregado desconhecido recusa o código com "atualize o app" | Nunca duplicar a biblioteca nem gravar uma divisão pela metade | Proposta |
+| 53 | 2026-12-17 | O IronFlow recebe texto por "Compartilhar" (`ACTION_SEND` `text/plain`) e acha o código no meio da mensagem; "Enviar" usa a folha de compartilhamento do Android | Importar direto do WhatsApp sem copiar e colar | Proposta |
 
 ## 14. Questões em aberto
 
@@ -530,8 +571,6 @@ Resolvidos na fundação: AGP 9.5.3 + Gradle 9.6.0, `gradlew` executável, teste
   processo). Falta decidir o mecanismo do alerta: foreground service, notificação com cronômetro + alarme, ou outro.
 - **Parâmetros da progressão:** as regras de §6 estão decididas. Faltam: deload (o ciclo hoje não tem semana de
   descarga), ritmo por exercício em vez do dia inteiro, e uso de RPE/RIR quando houver registro de séries.
-- **Grupos de séries no código de compartilhamento:** o formato de §7 ainda não foi implementado; ele precisa levar
-  os grupos (com a marca de aquecimento), não só séries × reps × carga.
 - **RPE/RIR no MVP?** Hoje está como campo opcional no modelo de dados.
 - **Gráficos de evolução e recordes (PRs):** primeira funcionalidade depois do MVP?
 - **Descanso no código de compartilhamento:** hoje fica de fora.

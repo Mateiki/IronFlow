@@ -9,10 +9,12 @@ import androidx.room.Room
 import com.example.ironflow.core.data.AndroidExerciseNameResolver
 import com.example.ironflow.core.data.DefaultExerciseRepository
 import com.example.ironflow.core.data.DefaultRoutineRepository
+import com.example.ironflow.core.data.DefaultRoutineShareRepository
 import com.example.ironflow.core.data.DefaultWorkoutRepository
 import com.example.ironflow.core.data.ExerciseNameResolver
 import com.example.ironflow.core.data.ExerciseRepository
 import com.example.ironflow.core.data.RoutineRepository
+import com.example.ironflow.core.data.RoutineShareRepository
 import com.example.ironflow.core.data.WorkoutRepository
 import com.example.ironflow.core.database.IronFlowDatabase
 import com.example.ironflow.core.database.Migrations
@@ -71,6 +73,9 @@ abstract class RepositoryModule {
   abstract fun exerciseRepository(impl: DefaultExerciseRepository): ExerciseRepository
 
   @Binds abstract fun routineRepository(impl: DefaultRoutineRepository): RoutineRepository
+
+  @Binds
+  abstract fun routineShareRepository(impl: DefaultRoutineShareRepository): RoutineShareRepository
 
   @Binds abstract fun workoutRepository(impl: DefaultWorkoutRepository): WorkoutRepository
 
