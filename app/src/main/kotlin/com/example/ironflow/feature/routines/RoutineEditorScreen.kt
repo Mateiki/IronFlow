@@ -1,5 +1,6 @@
 package com.example.ironflow.feature.routines
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -138,8 +139,14 @@ fun RoutineEditorScreen(
   var renamingDayId by rememberSaveable { mutableStateOf<Long?>(null) }
   var deletingDayId by rememberSaveable { mutableStateOf<Long?>(null) }
   var editingExerciseId by rememberSaveable { mutableStateOf<Long?>(null) }
+  // Modo de edição: só nele os dias mostram renomear e excluir. Fora dele, os cartões mostram o
+  // treino e nada mais.
+  var isEditing by rememberSaveable { mutableStateOf(false) }
 
   val success = uiState as? RoutineEditorUiState.Success
+
+  // Na edição, voltar (pelo gesto do sistema ou pela seta) primeiro sai da edição.
+  BackHandler(enabled = isEditing) { isEditing = false }
 
   Scaffold(
     modifier = modifier,
@@ -149,7 +156,7 @@ fun RoutineEditorScreen(
           Text(success?.routineName.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis)
         },
         navigationIcon = {
-          IconButton(onClick = onBack) {
+          IconButton(onClick = { if (isEditing) isEditing = false else onBack() }) {
             Icon(
               painterResource(R.drawable.ic_arrow_back),
               contentDescription = stringResource(R.string.action_back),
@@ -158,16 +165,17 @@ fun RoutineEditorScreen(
         },
         actions = {
           if (success != null) {
-            IconButton(onClick = { showRenameRoutine = true }) {
-              Icon(
-                painterResource(R.drawable.ic_edit),
-                contentDescription = stringResource(R.string.routine_rename_title),
+            if (isEditing) {
+              TextButton(onClick = { isEditing = false }) {
+                Text(stringResource(R.string.action_done))
+              }
+            } else {
+              RoutineMenu(
+                onRename = { showRenameRoutine = true },
+                onEditDays = { isEditing = true },
+                onDelete = { showDeleteRoutine = true },
               )
             }
-            OverflowMenu(
-              itemLabel = stringResource(R.string.routine_delete),
-              onItemClick = { showDeleteRoutine = true },
-            )
           }
         },
       )
@@ -197,6 +205,7 @@ fun RoutineEditorScreen(
         DayList(
           days = uiState.days,
           weightUnit = uiState.weightUnit,
+          isEditing = isEditing,
           innerPadding = innerPadding,
           onToggleDay = onToggleDay,
           onRenameDay = { renamingDayId = it },
@@ -294,8 +303,12 @@ fun RoutineEditorScreen(
     }
 }
 
+/**
+ * Menu ⋮ da divisão. Tudo o que altera a divisão fica aqui, fora da lista, para os cartões dos dias
+ * mostrarem só o treino. Excluir vem por último, separado e em vermelho.
+ */
 @Composable
-private fun OverflowMenu(itemLabel: String, onItemClick: () -> Unit) {
+private fun RoutineMenu(onRename: () -> Unit, onEditDays: () -> Unit, onDelete: () -> Unit) {
   var expanded by remember { mutableStateOf(false) }
   Box {
     IconButton(onClick = { expanded = true }) {
@@ -306,10 +319,25 @@ private fun OverflowMenu(itemLabel: String, onItemClick: () -> Unit) {
     }
     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
       DropdownMenuItem(
-        text = { Text(itemLabel) },
+        text = { Text(stringResource(R.string.routine_rename_title)) },
         onClick = {
           expanded = false
-          onItemClick()
+          onRename()
+        },
+      )
+      DropdownMenuItem(
+        text = { Text(stringResource(R.string.routine_edit_days)) },
+        onClick = {
+          expanded = false
+          onEditDays()
+        },
+      )
+      HorizontalDivider()
+      DropdownMenuItem(
+        text = { Text(stringResource(R.string.routine_delete), color = MaterialTheme.colorScheme.error) },
+        onClick = {
+          expanded = false
+          onDelete()
         },
       )
     }
@@ -324,6 +352,7 @@ private fun OverflowMenu(itemLabel: String, onItemClick: () -> Unit) {
 private fun DayList(
   days: List<DayUi>,
   weightUnit: WeightUnit,
+  isEditing: Boolean,
   innerPadding: PaddingValues,
   onToggleDay: (Long) -> Unit,
   onRenameDay: (Long) -> Unit,
@@ -384,6 +413,7 @@ private fun DayList(
         DaySection(
           day = day,
           weightUnit = weightUnit,
+          isEditing = isEditing,
           canDelete = orderedDays.size > 1,
           isDragging = isDragging,
           // Segurar o nome do dia ou arrastar a alça dele: os dois levam ao mesmo gesto.
@@ -418,6 +448,7 @@ private fun DayList(
 private fun DaySection(
   day: DayUi,
   weightUnit: WeightUnit,
+  isEditing: Boolean,
   canDelete: Boolean,
   isDragging: Boolean,
   headerDragModifier: Modifier,
@@ -438,6 +469,7 @@ private fun DaySection(
   IronFlowCard(modifier = modifier.fillMaxWidth(), lifted = isDragging) {
     DayHeader(
       day = day,
+      isEditing = isEditing,
       canDelete = canDelete,
       onToggle = onToggle,
       onRename = onRename,
@@ -522,13 +554,14 @@ private fun DaySection(
 
 /**
  * Cabeçalho do dia. Tocar em qualquer parte dele abre ou fecha o dia; segurar o nome, ou arrastar a
- * alça de duas linhas, muda a ordem dos dias. Só os botões de renomear e excluir têm ação própria.
- * A seta indica o estado.
+ * alça de duas linhas, muda a ordem dos dias. A seta indica o estado. Renomear e excluir só
+ * aparecem no modo de edição (menu ⋮ → "Editar dias"), e são os únicos com ação própria.
  */
 @Composable
 @Suppress("ModifierParameter") // O modificador de arrastar vai na alça, não na raiz.
 private fun DayHeader(
   day: DayUi,
+  isEditing: Boolean,
   canDelete: Boolean,
   onToggle: () -> Unit,
   onRename: () -> Unit,
@@ -585,18 +618,26 @@ private fun DayHeader(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
     }
-    IconButton(onClick = onRename, colors = secondaryActionColors()) {
-      Icon(
-        painterResource(R.drawable.ic_edit),
-        contentDescription = stringResource(R.string.day_rename_action, day.name),
-      )
-    }
-    if (canDelete) {
-      IconButton(onClick = onDelete, colors = secondaryActionColors()) {
-        Icon(
-          painterResource(R.drawable.ic_delete),
-          contentDescription = stringResource(R.string.day_delete_action, day.name),
-        )
+    // Entram deslizando da direita ao abrir a edição e saem ao concluir.
+    AnimatedVisibility(visible = isEditing) {
+      Row {
+        IconButton(onClick = onRename, colors = secondaryActionColors()) {
+          Icon(
+            painterResource(R.drawable.ic_edit),
+            contentDescription = stringResource(R.string.day_rename_action, day.name),
+          )
+        }
+        if (canDelete) {
+          IconButton(
+            onClick = onDelete,
+            colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.error),
+          ) {
+            Icon(
+              painterResource(R.drawable.ic_delete),
+              contentDescription = stringResource(R.string.day_delete_action, day.name),
+            )
+          }
+        }
       }
     }
     Icon(

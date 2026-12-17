@@ -13,6 +13,7 @@
     <string name="action_decrease">Diminuir %1$s</string>
     <string name="action_expand">Expandir</string>
     <string name="action_collapse">Recolher</string>
+    <string name="action_done">Concluir</string>
     <string name="state_expanded">Expandido</string>
     <string name="state_collapsed">Recolhido</string>
     <string name="error_name_required">Informe um nome.</string>
@@ -40,6 +41,7 @@
     <string name="routine_exercises_none">Nenhum exercício</string>
     <string name="routine_name_label">Nome da divisão</string>
     <string name="routine_rename_title">Renomear divisão</string>
+    <string name="routine_edit_days">Editar dias</string>
     <string name="routine_delete">Excluir divisão</string>
     <string name="routine_delete_confirm_title">Excluir divisão?</string>
     <string name="routine_delete_confirm_body">“%1$s” e seus dias serão excluídos. O histórico de treinos é mantido.</string>

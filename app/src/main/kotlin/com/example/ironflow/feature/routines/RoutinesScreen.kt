@@ -151,7 +151,7 @@ private fun EmptyRoutines(modifier: Modifier = Modifier) {
     verticalArrangement = Arrangement.Center,
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
-    IronFlowMark(Modifier.padding(bottom = 24.dp).size(width = 96.dp, height = 70.dp))
+    IronFlowMark(Modifier.padding(bottom = 24.dp).size(width = 104.dp, height = 62.dp))
     Text(
       stringResource(R.string.routines_empty_title),
       style = MaterialTheme.typography.titleLarge,

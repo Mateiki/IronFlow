@@ -11,22 +11,19 @@
     <group
         android:pivotX="54"
         android:pivotY="54"
-        android:scaleX="1.18"
-        android:scaleY="1.18">
+        android:scaleX="1.15"
+        android:scaleY="1.15">
         <path
             android:fillColor="#FF8C999E"
-            android:pathData="M27.5,51.5h53a2.5,2.5 0,0 1,0 5h-53a2.5,2.5 0,0 1,0 -5z" />
+            android:pathData="M24.5,51.5h59a2.5,2.5 0,0 1,0 5h-59a2.5,2.5 0,0 1,0 -5z" />
         <path
             android:fillColor="#FF5FD4DC"
-            android:pathData="M37,45h4a2,2 0,0 1,2 2v14a2,2 0,0 1,-2 2h-4a2,2 0,0 1,-2 -2v-14a2,2 0,0 1,2 -2z" />
-        <path
-            android:fillColor="#FF5FD4DC"
-            android:pathData="M49,39h4a2,2 0,0 1,2 2v26a2,2 0,0 1,-2 2h-4a2,2 0,0 1,-2 -2v-26a2,2 0,0 1,2 -2z" />
+            android:pathData="M29.5,35h2a2.5,2.5 0,0 1,2.5 2.5v33a2.5,2.5 0,0 1,-2.5 2.5h-2a2.5,2.5 0,0 1,-2.5 -2.5v-33a2.5,2.5 0,0 1,2.5 -2.5zM76.5,35h2a2.5,2.5 0,0 1,2.5 2.5v33a2.5,2.5 0,0 1,-2.5 2.5h-2a2.5,2.5 0,0 1,-2.5 -2.5v-33a2.5,2.5 0,0 1,2.5 -2.5z" />
         <path
             android:fillColor="#FFFFB95C"
-            android:pathData="M61,33h4a2,2 0,0 1,2 2v38a2,2 0,0 1,-2 2h-4a2,2 0,0 1,-2 -2v-38a2,2 0,0 1,2 -2z" />
+            android:pathData="M38,41h1a2,2 0,0 1,2 2v22a2,2 0,0 1,-2 2h-1a2,2 0,0 1,-2 -2v-22a2,2 0,0 1,2 -2zM69,41h1a2,2 0,0 1,2 2v22a2,2 0,0 1,-2 2h-1a2,2 0,0 1,-2 -2v-22a2,2 0,0 1,2 -2z" />
         <path
             android:fillColor="#FF8C999E"
-            android:pathData="M71,48h1a1,1 0,0 1,1 1v10a1,1 0,0 1,-1 1h-1a1,1 0,0 1,-1 -1v-10a1,1 0,0 1,1 -1z" />
+            android:pathData="M44,47h1a1,1 0,0 1,1 1v12a1,1 0,0 1,-1 1h-1a1,1 0,0 1,-1 -1v-12a1,1 0,0 1,1 -1zM63,47h1a1,1 0,0 1,1 1v12a1,1 0,0 1,-1 1h-1a1,1 0,0 1,-1 -1v-12a1,1 0,0 1,1 -1z" />
     </group>
 </vector>

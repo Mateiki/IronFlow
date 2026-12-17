@@ -171,7 +171,7 @@ private fun ChoiceSection(
 @Composable
 private fun AboutFooter(versionName: String, modifier: Modifier = Modifier) {
   Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-    IronFlowMark(Modifier.size(width = 48.dp, height = 35.dp))
+    IronFlowMark(Modifier.size(width = 54.dp, height = 32.dp))
     Spacer(Modifier.size(12.dp))
     Text(
       text = stringResource(R.string.settings_about_version, versionName),

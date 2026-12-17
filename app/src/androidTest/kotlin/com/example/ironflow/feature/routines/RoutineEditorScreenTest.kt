@@ -54,8 +54,21 @@ class RoutineEditorScreenTest {
       weightUnit = WeightUnit.KG,
     )
 
+  /** Abre o menu ⋮ da divisão e entra no modo de edição dos dias. */
+  private fun enterEditMode() {
+    composeTestRule.onNodeWithContentDescription(string(R.string.action_more)).performClick()
+    composeTestRule.onNodeWithText(string(R.string.routine_edit_days)).performClick()
+  }
+
+  private fun renameDayButton(name: String) =
+    composeTestRule.onNodeWithContentDescription(string(R.string.day_rename_action, name))
+
+  private fun deleteDayButton(name: String) =
+    composeTestRule.onNodeWithContentDescription(string(R.string.day_delete_action, name))
+
   private fun setScreen(
     expanded: Boolean,
+    onBack: () -> Unit = {},
     onToggleDay: (Long) -> Unit = {},
     onMoveExercise: (Long, Int) -> Unit = { _, _ -> },
     onMoveDay: (Long, Int) -> Unit = { _, _ -> },
@@ -67,7 +80,7 @@ class RoutineEditorScreenTest {
         RoutineEditorScreen(
           uiState = uiState,
           nextDayName = { "C" },
-          onBack = {},
+          onBack = onBack,
           onToggleDay = { id ->
             onToggleDay(id)
             uiState =
@@ -115,19 +128,68 @@ class RoutineEditorScreenTest {
   }
 
   @Test
+  fun dayActions_appearOnlyInEditMode() {
+    setScreen(expanded = false)
+    renameDayButton("Treino A").assertDoesNotExist()
+    deleteDayButton("Treino A").assertDoesNotExist()
+
+    enterEditMode()
+    renameDayButton("Treino A").assertIsDisplayed()
+    deleteDayButton("Treino B").assertIsDisplayed()
+
+    composeTestRule.onNodeWithText(string(R.string.action_done)).performClick()
+    renameDayButton("Treino A").assertDoesNotExist()
+    deleteDayButton("Treino B").assertDoesNotExist()
+  }
+
+  @Test
+  fun backInEditMode_leavesEditModeBeforeLeavingTheScreen() {
+    var backs = 0
+    setScreen(expanded = false, onBack = { backs++ })
+
+    enterEditMode()
+    // O "voltar" só é interceptado depois que a tela recompõe em modo de edição; o runOnUiThread
+    // não espera por isso sozinho.
+    composeTestRule.waitForIdle()
+    composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
+    renameDayButton("Treino A").assertDoesNotExist()
+    assertEquals(0, backs)
+
+    enterEditMode()
+    composeTestRule.onNodeWithContentDescription(string(R.string.action_back)).performClick()
+    renameDayButton("Treino A").assertDoesNotExist()
+    assertEquals(0, backs)
+
+    composeTestRule.onNodeWithContentDescription(string(R.string.action_back)).performClick()
+    assertEquals(1, backs)
+  }
+
+  @Test
+  fun splitMenu_opensRenameAndDelete() {
+    setScreen(expanded = false)
+
+    composeTestRule.onNodeWithContentDescription(string(R.string.action_more)).performClick()
+    composeTestRule.onNodeWithText(string(R.string.routine_rename_title)).performClick()
+    // O menu fechou; o título agora é o do diálogo.
+    composeTestRule.onNodeWithText(string(R.string.routine_rename_title)).assertIsDisplayed()
+    composeTestRule.onNodeWithText(string(R.string.action_cancel)).performClick()
+
+    composeTestRule.onNodeWithContentDescription(string(R.string.action_more)).performClick()
+    composeTestRule.onNodeWithText(string(R.string.routine_delete)).performClick()
+    composeTestRule.onNodeWithText(string(R.string.routine_delete_confirm_title)).assertIsDisplayed()
+  }
+
+  @Test
   fun renameAndDeleteButtons_doNotToggleTheDay() {
     val toggled = mutableListOf<Long>()
     setScreen(expanded = false, onToggleDay = { toggled += it })
+    enterEditMode()
 
-    composeTestRule
-      .onNodeWithContentDescription(string(R.string.day_rename_action, "Treino A"))
-      .performClick()
+    renameDayButton("Treino A").performClick()
     composeTestRule.onNodeWithText(string(R.string.day_rename_title)).assertIsDisplayed()
     composeTestRule.onNodeWithText(string(R.string.action_cancel)).performClick()
 
-    composeTestRule
-      .onNodeWithContentDescription(string(R.string.day_delete_action, "Treino A"))
-      .performClick()
+    deleteDayButton("Treino A").performClick()
     composeTestRule
       .onNodeWithText(string(R.string.day_delete_confirm_title, "Treino A"))
       .assertIsDisplayed()

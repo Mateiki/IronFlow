@@ -1,29 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Camada monocromática do ícone temático (Android 13+): o sistema aplica a cor. -->
+<!-- Camada monocromática do ícone temático (Android 13+): o sistema aplica a cor. Mesmo desenho de
+     ic_launcher_foreground.xml, numa cor só. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group
-        android:pivotX="54"
-        android:pivotY="54"
-        android:scaleX="0.92"
-        android:scaleY="0.92">
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:pathData="M27.5,51.5h53a2.5,2.5 0,0 1,0 5h-53a2.5,2.5 0,0 1,0 -5z" />
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:pathData="M37,45h4a2,2 0,0 1,2 2v14a2,2 0,0 1,-2 2h-4a2,2 0,0 1,-2 -2v-14a2,2 0,0 1,2 -2z" />
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:pathData="M49,39h4a2,2 0,0 1,2 2v26a2,2 0,0 1,-2 2h-4a2,2 0,0 1,-2 -2v-26a2,2 0,0 1,2 -2z" />
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:pathData="M61,33h4a2,2 0,0 1,2 2v38a2,2 0,0 1,-2 2h-4a2,2 0,0 1,-2 -2v-38a2,2 0,0 1,2 -2z" />
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:pathData="M71,48h1a1,1 0,0 1,1 1v10a1,1 0,0 1,-1 1h-1a1,1 0,0 1,-1 -1v-10a1,1 0,0 1,1 -1z" />
-    </group>
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M24.5,51.5h59a2.5,2.5 0,0 1,0 5h-59a2.5,2.5 0,0 1,0 -5z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M29.5,35h2a2.5,2.5 0,0 1,2.5 2.5v33a2.5,2.5 0,0 1,-2.5 2.5h-2a2.5,2.5 0,0 1,-2.5 -2.5v-33a2.5,2.5 0,0 1,2.5 -2.5zM76.5,35h2a2.5,2.5 0,0 1,2.5 2.5v33a2.5,2.5 0,0 1,-2.5 2.5h-2a2.5,2.5 0,0 1,-2.5 -2.5v-33a2.5,2.5 0,0 1,2.5 -2.5z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M38,41h1a2,2 0,0 1,2 2v22a2,2 0,0 1,-2 2h-1a2,2 0,0 1,-2 -2v-22a2,2 0,0 1,2 -2zM69,41h1a2,2 0,0 1,2 2v22a2,2 0,0 1,-2 2h-1a2,2 0,0 1,-2 -2v-22a2,2 0,0 1,2 -2z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M44,47h1a1,1 0,0 1,1 1v12a1,1 0,0 1,-1 1h-1a1,1 0,0 1,-1 -1v-12a1,1 0,0 1,1 -1zM63,47h1a1,1 0,0 1,1 1v12a1,1 0,0 1,-1 1h-1a1,1 0,0 1,-1 -1v-12a1,1 0,0 1,1 -1z" />
 </vector>

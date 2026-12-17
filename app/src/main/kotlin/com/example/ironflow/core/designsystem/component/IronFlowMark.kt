@@ -15,31 +15,32 @@ import androidx.compose.ui.unit.dp
 import com.example.ironflow.core.designsystem.theme.IronFlowTheme
 
 /** Largura e altura do desenho da marca, nas mesmas unidades de [IronFlowMarkShapes]. */
-private const val MARK_WIDTH = 58f
-private const val MARK_HEIGHT = 42f
+private const val MARK_WIDTH = 64f
+private const val MARK_HEIGHT = 38f
 
 /**
- * Peças da marca numa caixa de 58 × 42: a barra, três anilhas crescentes e a trava. É o mesmo
- * desenho do ícone do app (res/drawable/ic_launcher_foreground.xml).
+ * Peças da marca numa caixa de 64 × 38: a barra e, de cada lado, uma anilha grande, uma menor e a
+ * trava. É o mesmo desenho do ícone do app (res/drawable/ic_launcher_foreground.xml), deslocado
+ * para a origem.
  */
 private object IronFlowMarkShapes {
   /** left, top, width, height, corner. */
-  val bar = floatArrayOf(0f, 18.5f, 58f, 5f, 2.5f)
-  val smallPlates = listOf(floatArrayOf(10f, 12f, 8f, 18f, 2f), floatArrayOf(22f, 6f, 8f, 30f, 2f))
-  val topPlate = floatArrayOf(34f, 0f, 8f, 42f, 2f)
-  val collar = floatArrayOf(45f, 15f, 3f, 12f, 1f)
+  val bar = floatArrayOf(0f, 16.5f, 64f, 5f, 2.5f)
+  val outerPlates = listOf(floatArrayOf(5f, 0f, 7f, 38f, 2.5f), floatArrayOf(52f, 0f, 7f, 38f, 2.5f))
+  val innerPlates = listOf(floatArrayOf(14f, 6f, 5f, 26f, 2f), floatArrayOf(45f, 6f, 5f, 26f, 2f))
+  val collars = listOf(floatArrayOf(21f, 12f, 3f, 14f, 1f), floatArrayOf(40f, 12f, 3f, 14f, 1f))
 }
 
 /**
- * Marca do IronFlow: uma barra com anilhas que crescem da esquerda para a direita. Ferro e
- * progressão no mesmo desenho; a maior anilha usa o âmbar de "carga" (CLAUDE.md §8).
- * Decorativa: não tem descrição de acessibilidade.
+ * Marca do IronFlow: uma barra clássica vista de frente, simétrica. As anilhas grandes usam a cor
+ * principal e as menores o âmbar de "carga" (CLAUDE.md §8). Decorativa: não tem descrição de
+ * acessibilidade.
  */
 @Composable
 fun IronFlowMark(
   modifier: Modifier = Modifier,
   plateColor: Color = MaterialTheme.colorScheme.primary,
-  topPlateColor: Color = MaterialTheme.colorScheme.tertiary,
+  innerPlateColor: Color = MaterialTheme.colorScheme.tertiary,
   barColor: Color = MaterialTheme.colorScheme.outline,
 ) {
   Canvas(modifier) {
@@ -49,9 +50,9 @@ fun IronFlowMark(
     fun piece(shape: FloatArray, color: Color) = drawPiece(shape, color, scale, origin)
 
     piece(IronFlowMarkShapes.bar, barColor)
-    IronFlowMarkShapes.smallPlates.forEach { piece(it, plateColor) }
-    piece(IronFlowMarkShapes.topPlate, topPlateColor)
-    piece(IronFlowMarkShapes.collar, barColor)
+    IronFlowMarkShapes.outerPlates.forEach { piece(it, plateColor) }
+    IronFlowMarkShapes.innerPlates.forEach { piece(it, innerPlateColor) }
+    IronFlowMarkShapes.collars.forEach { piece(it, barColor) }
   }
 }
 
@@ -69,11 +70,11 @@ private fun DrawScope.drawPiece(shape: FloatArray, color: Color, scale: Float, o
 @Preview(name = "Claro")
 @Composable
 private fun IronFlowMarkPreview() {
-  IronFlowTheme(darkTheme = false) { IronFlowMark(Modifier.size(116.dp, 84.dp)) }
+  IronFlowTheme(darkTheme = false) { IronFlowMark(Modifier.size(128.dp, 76.dp)) }
 }
 
 @Preview(name = "Escuro", backgroundColor = 0xFF0E1214, showBackground = true)
 @Composable
 private fun IronFlowMarkDarkPreview() {
-  IronFlowTheme(darkTheme = true) { IronFlowMark(Modifier.size(116.dp, 84.dp)) }
+  IronFlowTheme(darkTheme = true) { IronFlowMark(Modifier.size(128.dp, 76.dp)) }
 }
