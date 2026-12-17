@@ -20,6 +20,7 @@
 
     <!-- Navegação -->
     <string name="nav_routines">Divisões</string>
+    <string name="nav_calendar">Calendário</string>
     <string name="nav_exercises">Exercícios</string>
     <string name="nav_settings">Ajustes</string>
 
@@ -64,14 +65,24 @@
     <string name="routine_exercise_move_up">Mover para cima</string>
     <string name="routine_exercise_move_down">Mover para baixo</string>
     <string name="routine_exercise_remove">Remover do dia</string>
+    <string name="routine_exercise_delete_action">Remover %1$s do dia %2$s</string>
+    <string name="routine_exercise_delete_confirm_title">Remover %1$s?</string>
+    <string name="routine_exercise_delete_confirm_body">Ele sai do dia %1$s, com as séries configuradas. O histórico de treinos é mantido.</string>
     <string name="target_sets_reps">%1$d × %2$d–%3$d</string>
     <string name="target_sets_reps_fixed">%1$d × %2$d</string>
     <string name="target_weight">%1$s %2$s</string>
     <string name="target_rest">descanso %1$d s</string>
+    <string name="target_warmup_suffix">%1$s · aquecimento</string>
     <string name="target_sets">Séries</string>
+    <string name="target_reps">Repetições</string>
     <string name="target_reps_min">Reps mín.</string>
     <string name="target_reps_max">Reps máx.</string>
-    <string name="target_weight_label">Carga alvo (%1$s)</string>
+    <string name="target_group">Grupo %1$d</string>
+    <string name="target_group_remove">Remover grupo %1$d</string>
+    <string name="target_warmup">Aquecimento</string>
+    <string name="target_add_sets">Adicionar séries</string>
+    <string name="target_add_warmup">Adicionar aquecimento</string>
+    <string name="target_weight_label">Carga (%1$s)</string>
     <string name="target_weight_hint">Opcional</string>
     <string name="target_rest_label">Descanso entre séries</string>
     <string name="target_rest_default">Padrão</string>
@@ -133,4 +144,96 @@
     <string name="settings_language">Idioma do app</string>
     <string name="settings_language_body">Abre os ajustes de idioma do Android para o IronFlow.</string>
     <string name="settings_about_offline">Funciona offline. Seus treinos ficam só neste aparelho.</string>
+    <string name="settings_progression">Progressão de carga</string>
+    <string name="settings_progression_body">Sugere quando subir repetições e carga, pelos treinos do Calendário.</string>
+    <string name="settings_progression_help">Como funciona a progressão de carga</string>
+    <string name="settings_progression_normal">Normal</string>
+    <string name="settings_progression_intense">Intensa</string>
+    <string name="settings_progression_custom">Customizada</string>
+    <string name="settings_progression_custom_workouts">Treinos por aumento de reps</string>
+    <string name="settings_progression_custom_rep_steps">Aumentos de reps até a carga</string>
+    <plurals name="progression_plan_summary">
+        <item quantity="one">+%1$d reps a cada %2$d treino do mesmo dia. Carga +%3$d%% a cada %4$d.</item>
+        <item quantity="many">+%1$d reps a cada %2$d treinos do mesmo dia. Carga +%3$d%% a cada %4$d.</item>
+        <item quantity="other">+%1$d reps a cada %2$d treinos do mesmo dia. Carga +%3$d%% a cada %4$d.</item>
+    </plurals>
+    <string name="settings_rep_range">Repetições mínimas e máximas</string>
+    <string name="settings_rep_range_off_body">Desligado: cada grupo de séries tem um número fixo de repetições, como 3 × 8.</string>
+    <string name="settings_rep_range_on_body">Ligado: cada grupo de séries tem uma faixa de repetições, como 3 × 8–12.</string>
+
+    <!-- Calendário de treinos realizados -->
+    <string name="calendar_title">Calendário</string>
+    <string name="calendar_previous_month">Mês anterior</string>
+    <string name="calendar_next_month">Próximo mês</string>
+    <string name="calendar_today">Hoje</string>
+    <plurals name="calendar_workouts">
+        <item quantity="one">%d treino</item>
+        <item quantity="many">%d treinos</item>
+        <item quantity="other">%d treinos</item>
+    </plurals>
+    <string name="calendar_month_none">Nenhum treino</string>
+    <string name="calendar_day_empty">Nenhum treino registrado neste dia.</string>
+    <string name="calendar_log_workout">Registrar treino</string>
+    <string name="calendar_log_confirm">Registrar</string>
+    <string name="calendar_log_routine">Divisão</string>
+    <string name="calendar_log_day">Dia</string>
+    <string name="calendar_future_day">Só dá para registrar treinos de hoje ou de dias anteriores.</string>
+    <string name="calendar_no_routines">Crie uma divisão em Divisões para registrar treinos.</string>
+    <string name="calendar_deleted_day">Dia apagado</string>
+    <string name="calendar_workout_remove">Remover %1$s</string>
+    <string name="calendar_remove_confirm_title">Remover este treino?</string>
+    <string name="calendar_remove_confirm_body">%1$s em %2$s. A contagem da progressão desse dia diminui 1.</string>
+    <string name="action_remove">Remover</string>
+
+    <!-- Progressão de carga na divisão -->
+    <plurals name="day_progress">
+        <item quantity="one">%1$d/%2$d treino</item>
+        <item quantity="many">%1$d/%2$d treinos</item>
+        <item quantity="other">%1$d/%2$d treinos</item>
+    </plurals>
+    <string name="progression_due_reps_title">Progressão: +2 reps</string>
+    <plurals name="progression_due_reps_body">
+        <item quantity="one">%1$d treino de %2$s feito. As repetições de todos os exercícios do dia sobem 2. O aquecimento não muda.</item>
+        <item quantity="many">%1$d treinos de %2$s feitos. As repetições de todos os exercícios do dia sobem 2. O aquecimento não muda.</item>
+        <item quantity="other">%1$d treinos de %2$s feitos. As repetições de todos os exercícios do dia sobem 2. O aquecimento não muda.</item>
+    </plurals>
+    <string name="progression_due_weight_title" formatted="false">Progressão: carga +10%</string>
+    <plurals name="progression_due_weight_body">
+        <item quantity="one">%1$d aumento de reps concluído. As repetições descem %2$d e a carga sobe. Confira os pesos antes de aplicar.</item>
+        <item quantity="many">%1$d aumentos de reps concluídos. As repetições descem %2$d e a carga sobe. Confira os pesos antes de aplicar.</item>
+        <item quantity="other">%1$d aumentos de reps concluídos. As repetições descem %2$d e a carga sobe. Confira os pesos antes de aplicar.</item>
+    </plurals>
+    <string name="progression_apply">Aplicar</string>
+    <string name="progression_skip">Pular</string>
+    <string name="progression_weight_dialog_title">Carga +10%% · %1$s</string>
+    <string name="progression_weight_dialog_body">Reps −%1$d em todos os exercícios, menos no aquecimento. A carga sugerida é +10%%: ajuste para os pesos que você tem.</string>
+    <string name="progression_weight_group_before">%1$s · antes %2$s</string>
+    <string name="progression_weight_group_before_none">%1$s · sem carga</string>
+    <string name="progression_weight_field">Nova carga (%1$s)</string>
+
+    <!-- Tela de ajuda da progressão -->
+    <string name="progression_help_title">Progressão de carga</string>
+    <string name="progression_help_intro">O IronFlow conta os treinos que você registra no Calendário e avisa, em cada dia da divisão, quando é hora de subir repetições ou carga.</string>
+    <string name="progression_help_cycle_title">O ciclo</string>
+    <string name="progression_help_cycle_body" formatted="false">Cada dia (Treino A, Treino B…) conta os próprios treinos. A cada passo, as repetições de todos os exercícios do dia sobem 2. Depois de 2 aumentos, as repetições voltam ao início e a carga sobe 10%. Aí o ciclo recomeça. Séries de aquecimento não mudam.</string>
+    <string name="progression_help_weight_title" formatted="false">Carga +10%, ajustada por você</string>
+    <string name="progression_help_weight_body" formatted="false">10% quase nunca cai num peso que existe. Por isso a carga vem como sugestão e você corrige antes de aplicar: 22 kg viram 24,2 kg sugeridos, e você coloca 24 kg.</string>
+    <string name="progression_help_modes_title">Normal, Intensa ou Customizada</string>
+    <string name="progression_help_normal_body">+2 reps a cada 3 treinos do dia; a carga sobe a cada 9. Com o dia 2× por semana, a carga sobe a cada 4 semanas e meia.</string>
+    <string name="progression_help_intense_body">+2 reps a cada 2 treinos do dia; a carga sobe a cada 6. Com o dia 2× por semana, a carga sobe a cada 3 semanas. Para quem recupera rápido.</string>
+    <string name="progression_help_custom_body">Você escolhe os dois números: quantos treinos para cada +2 reps e quantos aumentos de reps antes de a carga subir.</string>
+    <string name="progression_help_example_title">Exemplo: %1$s</string>
+    <plurals name="progression_help_example_body">
+        <item quantity="one">3 séries de %1$d rep com %2$s.</item>
+        <item quantity="many">3 séries de %1$d reps com %2$s.</item>
+        <item quantity="other">3 séries de %1$d reps com %2$s.</item>
+    </plurals>
+    <string name="progression_help_col_workouts">Treinos</string>
+    <string name="progression_help_col_reps">Reps</string>
+    <string name="progression_help_col_weight">Carga</string>
+    <string name="progression_help_split_title">Faça cada treino 2× por semana</string>
+    <string name="progression_help_split_body">Para mais hipertrofia, monte a divisão de modo que o mesmo dia seja feito 2 vezes por semana: cada músculo é treinado duas vezes e a contagem anda no ritmo certo. Com o dia 1× por semana, cada passo leva o dobro do tempo.</string>
+    <string name="progression_help_split_examples">Exemplos: A/B em 4 dias (A, B, A, B). Push Pull Legs em 6 dias (Push, Pull, Legs, duas vezes). Superior/Inferior em 4 dias.</string>
+    <string name="progression_help_control_title">Você decide</string>
+    <string name="progression_help_control_body">Quando um dia completa os treinos do passo, ele mostra a sugestão com Aplicar e Pular. A divisão só muda quando você toca em Aplicar. Pular zera a contagem e mantém o ponto do ciclo. Ao ligar a progressão, a contagem de todos os dias começa do zero.</string>
 </resources>

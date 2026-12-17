@@ -10,6 +10,7 @@ import com.example.ironflow.core.database.entity.ExerciseEntity
 import com.example.ironflow.core.database.entity.RoutineDayEntity
 import com.example.ironflow.core.database.entity.RoutineEntity
 import com.example.ironflow.core.database.entity.RoutineExerciseEntity
+import com.example.ironflow.core.database.entity.RoutineSetGroupEntity
 import kotlinx.coroutines.flow.Flow
 
 data class RoutineSummaryRow(
@@ -19,9 +20,16 @@ data class RoutineSummaryRow(
   val exerciseCount: Int,
 )
 
+/** Treinos realizados de um dia. */
+data class DayWorkoutCountRow(val dayId: Long, val count: Int)
+
+/** Uma linha por dia, com o nome da divisão; agrupada no repositório. */
+data class DayOptionRow(val routineId: Long, val routineName: String, val dayId: Long, val dayName: String)
+
 data class RoutineExerciseWithExercise(
   @Embedded val routineExercise: RoutineExerciseEntity,
   @Relation(parentColumn = "exercise_id", entityColumn = "id") val exercise: ExerciseEntity,
+  @Relation(parentColumn = "id", entityColumn = "routine_exercise_id") val groups: List<RoutineSetGroupEntity>,
 )
 
 data class RoutineDayWithExercises(
@@ -97,25 +105,60 @@ interface RoutineDao {
   @Query("SELECT COALESCE(MAX(position) + 1, 0) FROM routine_exercise WHERE day_id = :dayId")
   suspend fun nextExercisePosition(dayId: Long): Int
 
-  @Query(
-    """
-    UPDATE routine_exercise SET target_sets = :sets, target_reps_min = :repsMin,
-      target_reps_max = :repsMax, target_weight_g = :weightGrams, rest_seconds = :restSeconds
-    WHERE id = :id
-    """
-  )
-  suspend fun updateTarget(
-    id: Long,
-    sets: Int,
-    repsMin: Int,
-    repsMax: Int,
-    weightGrams: Int?,
-    restSeconds: Int?,
-  )
+  @Query("UPDATE routine_exercise SET rest_seconds = :restSeconds WHERE id = :id")
+  suspend fun setRestSeconds(id: Long, restSeconds: Int?)
+
+  @Insert suspend fun insertSetGroups(groups: List<RoutineSetGroupEntity>)
+
+  @Query("DELETE FROM routine_set_group WHERE routine_exercise_id = :routineExerciseId")
+  suspend fun deleteSetGroups(routineExerciseId: Long)
+
+  /** Troca os grupos de séries e o descanso do exercício. Chamar dentro de uma transação. */
+  suspend fun replaceTarget(routineExerciseId: Long, restSeconds: Int?, groups: List<RoutineSetGroupEntity>) {
+    setRestSeconds(routineExerciseId, restSeconds)
+    deleteSetGroups(routineExerciseId)
+    insertSetGroups(groups)
+  }
 
   @Query("UPDATE routine_exercise SET position = :position WHERE id = :id")
   suspend fun setExercisePosition(id: Long, position: Int)
 
   @Query("DELETE FROM routine_exercise WHERE id = :id")
   suspend fun deleteRoutineExercise(id: Long)
+
+  @Query(
+    """
+    SELECT s.routine_day_id AS dayId, COUNT(*) AS count FROM workout_session s
+    INNER JOIN routine_day d ON s.routine_day_id = d.id
+    WHERE d.routine_id = :routineId
+    GROUP BY s.routine_day_id
+    """
+  )
+  fun observeDayWorkoutCounts(routineId: Long): Flow<List<DayWorkoutCountRow>>
+
+  @Query("SELECT COUNT(*) FROM workout_session WHERE routine_day_id = :dayId")
+  suspend fun countDayWorkouts(dayId: Long): Int
+
+  @Query(
+    "UPDATE routine_day SET progression_rep_steps = :repSteps, progression_baseline = :baseline WHERE id = :dayId"
+  )
+  suspend fun setDayProgression(dayId: Long, repSteps: Int, baseline: Int)
+
+  /** A contagem de todos os dias recomeça a partir dos treinos já registrados. */
+  @Query(
+    """
+    UPDATE routine_day SET progression_baseline =
+      (SELECT COUNT(*) FROM workout_session s WHERE s.routine_day_id = routine_day.id)
+    """
+  )
+  suspend fun restartAllProgressionCounts()
+
+  @Query(
+    """
+    SELECT r.id AS routineId, r.name AS routineName, d.id AS dayId, d.name AS dayName
+    FROM routine r INNER JOIN routine_day d ON d.routine_id = r.id
+    ORDER BY r.updated_at DESC, r.id DESC, d.position, d.id
+    """
+  )
+  fun observeDayOptions(): Flow<List<DayOptionRow>>
 }

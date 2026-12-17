@@ -27,10 +27,12 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.example.ironflow.R
 import com.example.ironflow.core.designsystem.theme.IronFlowTheme
+import com.example.ironflow.feature.calendar.CalendarScreen
 import com.example.ironflow.feature.exercises.ExercisesMode
 import com.example.ironflow.feature.exercises.ExercisesScreen
 import com.example.ironflow.feature.routines.RoutineEditorScreen
 import com.example.ironflow.feature.routines.RoutinesScreen
+import com.example.ironflow.feature.settings.ProgressionHelpScreen
 import com.example.ironflow.feature.settings.SettingsScreen
 
 /** Abas da barra de navegação inferior. */
@@ -40,6 +42,7 @@ private enum class TopLevelDestination(
   @param:DrawableRes val iconRes: Int,
 ) {
   ROUTINES(RoutinesKey, R.string.nav_routines, R.drawable.ic_list),
+  CALENDAR(CalendarKey, R.string.nav_calendar, R.drawable.ic_calendar_month),
   EXERCISES(ExercisesKey, R.string.nav_exercises, R.drawable.ic_fitness_center),
   SETTINGS(SettingsKey, R.string.nav_settings, R.drawable.ic_settings),
 }
@@ -106,7 +109,9 @@ fun IronFlowApp(modifier: Modifier = Modifier) {
               onPicked = { backStack.removeLastOrNull() },
             )
           }
-          entry<SettingsKey> { SettingsScreen() }
+          entry<CalendarKey> { CalendarScreen() }
+          entry<SettingsKey> { SettingsScreen(onOpenProgressionHelp = { backStack.add(ProgressionHelpKey) }) }
+          entry<ProgressionHelpKey> { ProgressionHelpScreen(onBack = { backStack.removeLastOrNull() }) }
         },
     )
   }

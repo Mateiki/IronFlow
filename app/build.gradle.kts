@@ -27,6 +27,8 @@ android {
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
+    // java.time (datas do calendário) no Android 7.x, que só o tem nativo a partir do 8.0.
+    isCoreLibraryDesugaringEnabled = true
   }
   buildFeatures {
     compose = true
@@ -60,6 +62,11 @@ dependencies {
   val composeBom = platform(libs.androidx.compose.bom)
   implementation(composeBom)
   androidTestImplementation(composeBom)
+
+  coreLibraryDesugaring(libs.desugar.jdk.libs)
+  // Explícita: o Navigation 3 traz a 1.7.3, e o room-testing (schemas JSON nos testes de migração)
+  // precisa da 1.8.1. O APK de teste usa as versões do app.
+  implementation(libs.kotlinx.serialization.core)
 
   // Core Android
   implementation(libs.androidx.core.ktx)
