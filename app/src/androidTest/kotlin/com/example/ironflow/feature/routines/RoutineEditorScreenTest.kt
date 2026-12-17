@@ -102,9 +102,12 @@ class RoutineEditorScreenTest {
     onRemoveExercise: (Long) -> Unit = {},
     onApplyProgression: (Long, Map<SetGroupKey, Int?>) -> Unit = { _, _ -> },
     onSkipProgression: (Long) -> Unit = {},
+    codeOnShare: String? = null,
+    onShare: () -> Unit = {},
   ) {
     // Abre e fecha os dias como o ViewModel: cada toque gera uma lista nova de dias.
     var uiState by mutableStateOf(state(expanded, progress, repRange))
+    var shareCode by mutableStateOf<String?>(null)
     composeTestRule.setContent {
       IronFlowTheme {
         RoutineEditorScreen(
@@ -130,9 +133,33 @@ class RoutineEditorScreenTest {
           onMoveDay = onMoveDay,
           onApplyProgression = onApplyProgression,
           onSkipProgression = onSkipProgression,
+          shareCode = shareCode,
+          onShare = {
+            onShare()
+            shareCode = codeOnShare
+          },
+          onDismissShare = { shareCode = null },
         )
       }
     }
+  }
+
+  @Test
+  fun shareMenu_opensTheDialogWithTheCode() {
+    var shares = 0
+    setScreen(expanded = false, codeOnShare = "IF1-CODIGO", onShare = { shares++ })
+
+    composeTestRule.onNodeWithContentDescription(string(R.string.action_more)).performClick()
+    composeTestRule.onNodeWithText(string(R.string.routine_share)).performClick()
+
+    assertEquals(1, shares)
+    composeTestRule.onNodeWithText(string(R.string.share_title)).assertIsDisplayed()
+    composeTestRule.onNodeWithText("IF1-CODIGO").assertIsDisplayed()
+    composeTestRule.onNodeWithText(string(R.string.share_copy)).performClick()
+    composeTestRule.onNodeWithText(string(R.string.share_copied)).assertIsDisplayed()
+
+    composeTestRule.onNodeWithText(string(R.string.action_close)).performClick()
+    composeTestRule.onNodeWithText(string(R.string.share_title)).assertDoesNotExist()
   }
 
   private val repStepDue = ProgressionStatus(workoutsDone = 3, workoutsNeeded = 3, nextStep = ProgressionStep.REPS)

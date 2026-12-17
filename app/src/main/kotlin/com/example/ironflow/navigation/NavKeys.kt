@@ -20,3 +20,6 @@ import kotlinx.serialization.Serializable
 
 /** Explicação da progressão de carga, aberta pelo "?" nos Ajustes. */
 @Serializable data object ProgressionHelpKey : NavKey
+
+/** Importar uma divisão por código de compartilhamento. O texto colado fica no ViewModel da tela. */
+@Serializable data object ImportCodeKey : NavKey

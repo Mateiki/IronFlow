@@ -31,6 +31,9 @@ interface ExerciseDao {
   @Query("SELECT * FROM exercise WHERE builtin_key IS NOT NULL")
   suspend fun getBuiltins(): List<ExerciseEntity>
 
+  @Query("SELECT * FROM exercise WHERE builtin_key IS NULL AND is_archived = 0")
+  suspend fun getActiveCustom(): List<ExerciseEntity>
+
   @Insert suspend fun insertAll(exercises: List<ExerciseEntity>)
 
   @Query("UPDATE exercise SET muscle_group = :muscleGroup, equipment = :equipment WHERE builtin_key = :key")

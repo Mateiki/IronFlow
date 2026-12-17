@@ -15,6 +15,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -34,6 +35,7 @@ import com.example.ironflow.feature.routines.RoutineEditorScreen
 import com.example.ironflow.feature.routines.RoutinesScreen
 import com.example.ironflow.feature.settings.ProgressionHelpScreen
 import com.example.ironflow.feature.settings.SettingsScreen
+import com.example.ironflow.feature.share.ImportScreen
 
 /** Abas da barra de navegação inferior. */
 private enum class TopLevelDestination(
@@ -47,9 +49,15 @@ private enum class TopLevelDestination(
   SETTINGS(SettingsKey, R.string.nav_settings, R.drawable.ic_settings),
 }
 
+/**
+ * @param hasSharedText chegou um texto por "Compartilhar → IronFlow": abre a importação, que lê o texto.
+ */
 @Composable
-fun IronFlowApp(modifier: Modifier = Modifier) {
+fun IronFlowApp(hasSharedText: Boolean, modifier: Modifier = Modifier) {
   val backStack = rememberNavBackStack(RoutinesKey)
+  LaunchedEffect(hasSharedText) {
+    if (hasSharedText && backStack.lastOrNull() != ImportCodeKey) backStack.add(ImportCodeKey)
+  }
   val currentTopLevel = TopLevelDestination.entries.firstOrNull { it.key == backStack.lastOrNull() }
 
   Scaffold(
@@ -92,7 +100,10 @@ fun IronFlowApp(modifier: Modifier = Modifier) {
       entryProvider =
         entryProvider {
           entry<RoutinesKey> {
-            RoutinesScreen(onOpenRoutine = { id -> backStack.add(RoutineEditorKey(id)) })
+            RoutinesScreen(
+              onOpenRoutine = { id -> backStack.add(RoutineEditorKey(id)) },
+              onImportCode = { backStack.add(ImportCodeKey) },
+            )
           }
           entry<RoutineEditorKey> { key ->
             RoutineEditorScreen(
@@ -112,6 +123,16 @@ fun IronFlowApp(modifier: Modifier = Modifier) {
           entry<CalendarKey> { CalendarScreen() }
           entry<SettingsKey> { SettingsScreen(onOpenProgressionHelp = { backStack.add(ProgressionHelpKey) }) }
           entry<ProgressionHelpKey> { ProgressionHelpScreen(onBack = { backStack.removeLastOrNull() }) }
+          entry<ImportCodeKey> {
+            ImportScreen(
+              onBack = { backStack.removeLastOrNull() },
+              // A divisão importada abre no lugar da importação: voltar leva para a lista.
+              onImported = { id ->
+                backStack.removeLastOrNull()
+                backStack.add(RoutineEditorKey(id))
+              },
+            )
+          }
         },
     )
   }

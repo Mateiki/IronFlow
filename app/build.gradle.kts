@@ -67,6 +67,8 @@ dependencies {
   // Explícita: o Navigation 3 traz a 1.7.3, e o room-testing (schemas JSON nos testes de migração)
   // precisa da 1.8.1. O APK de teste usa as versões do app.
   implementation(libs.kotlinx.serialization.core)
+  // Payload do código de compartilhamento (CLAUDE.md §7).
+  implementation(libs.kotlinx.serialization.protobuf)
 
   // Core Android
   implementation(libs.androidx.core.ktx)
