@@ -6,8 +6,12 @@ import com.example.ironflow.core.model.ProgressionPlan
 import com.example.ironflow.core.model.SetGroup
 import com.example.ironflow.domain.progression.ProgressionStep
 import com.example.ironflow.domain.progression.SetGroupKey
+import com.example.ironflow.domain.sharecode.ShareCodeCodec
+import com.example.ironflow.domain.sharecode.ShareCodeResult
+import com.example.ironflow.domain.sharecode.ShareCodeSamples
 import com.example.ironflow.testing.FakeNameResolver
 import com.example.ironflow.testing.FakeRoutineRepository
+import com.example.ironflow.testing.FakeRoutineShareRepository
 import com.example.ironflow.testing.FakeUserPreferencesRepository
 import com.example.ironflow.testing.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -31,10 +35,12 @@ class RoutineEditorViewModelTest {
 
   private val preferences = FakeUserPreferencesRepository()
 
+  private val shareRepository = FakeRoutineShareRepository()
+
   private suspend fun TestScope.createEditor(): RoutineEditorViewModel {
     val id = repository.createRoutine("Push Pull Legs", "A")
     val viewModel =
-      RoutineEditorViewModel(id, repository, FakeNameResolver, preferences)
+      RoutineEditorViewModel(id, repository, FakeNameResolver, shareRepository, preferences)
     backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
     return viewModel
   }
@@ -44,6 +50,20 @@ class RoutineEditorViewModelTest {
 
   private val RoutineEditorViewModel.expandedNames
     get() = success.days.filter { it.isExpanded }.map { it.name }
+
+  @Test
+  fun share_opensWithTheCodeOfThisSplit_andClosesOnDismiss() = runTest {
+    val viewModel = createEditor()
+    shareRepository.plans[1L] = ShareCodeSamples.plan
+    assertNull(viewModel.shareCode.value)
+
+    viewModel.share()
+    val code = viewModel.shareCode.value
+    assertEquals(ShareCodeResult.Success(ShareCodeSamples.plan), code?.let(ShareCodeCodec::decode))
+
+    viewModel.dismissShare()
+    assertNull(viewModel.shareCode.value)
+  }
 
   @Test
   fun firstDayIsExpandedByDefault() = runTest {

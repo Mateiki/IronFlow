@@ -3,6 +3,7 @@ package com.example.ironflow.testing
 import com.example.ironflow.core.data.ExerciseNameResolver
 import com.example.ironflow.core.data.ExerciseRepository
 import com.example.ironflow.core.data.RoutineRepository
+import com.example.ironflow.core.data.RoutineShareRepository
 import com.example.ironflow.core.data.WorkoutRepository
 import com.example.ironflow.core.datastore.UserPreferencesRepository
 import com.example.ironflow.core.model.CompletedWorkout
@@ -11,6 +12,9 @@ import com.example.ironflow.core.model.DayProgression
 import com.example.ironflow.core.model.Equipment
 import com.example.ironflow.core.model.Exercise
 import com.example.ironflow.core.model.ExerciseTarget
+import com.example.ironflow.core.model.ImportPreview
+import com.example.ironflow.core.model.ImportPreviewDay
+import com.example.ironflow.core.model.ImportPreviewExercise
 import com.example.ironflow.core.model.MuscleGroup
 import com.example.ironflow.core.model.ProgressionMode
 import com.example.ironflow.core.model.ProgressionPlan
@@ -24,6 +28,8 @@ import com.example.ironflow.core.model.UserPreferences
 import com.example.ironflow.core.util.TimeProvider
 import com.example.ironflow.core.util.WeightUnit
 import com.example.ironflow.core.util.WorkoutDates
+import com.example.ironflow.domain.sharecode.SharedExerciseRef
+import com.example.ironflow.domain.sharecode.SharedPlan
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -217,5 +223,52 @@ class FakeWorkoutRepository(private val routines: FakeRoutineRepository) : Worko
     val routine = routineList.firstOrNull { r -> r.days.any { it.id == dayId } }
     val day = routine?.days?.firstOrNull { it.id == dayId }
     return CompletedWorkout(id, date, routine?.id, routine?.name, day?.id, day?.name)
+  }
+}
+
+/**
+ * Compartilhamento sem banco. Pré-carregado vira um exercício com a chave "builtin_<id>"; personalizado
+ * é sempre novo, a menos que [existingCustomNames] tenha o nome. [unknownBuiltinIds] simula um código
+ * de catálogo mais novo.
+ */
+class FakeRoutineShareRepository(
+  val plans: MutableMap<Long, SharedPlan> = mutableMapOf(),
+  var existingCustomNames: Set<String> = emptySet(),
+  var unknownBuiltinIds: Set<Int> = emptySet(),
+) : RoutineShareRepository {
+  val imported = mutableListOf<SharedPlan>()
+  private var nextId = 100L
+
+  override suspend fun sharedPlan(routineId: Long): SharedPlan? = plans[routineId]
+
+  override suspend fun preview(plan: SharedPlan): ImportPreview? {
+    val days =
+      plan.days.map { day ->
+        ImportPreviewDay(
+          day.name,
+          day.exercises.map { exercise ->
+            when (val ref = exercise.exercise) {
+              is SharedExerciseRef.Builtin -> {
+                if (ref.shareId in unknownBuiltinIds) return null
+                val builtin = Exercise(ref.shareId.toLong(), "builtin_${ref.shareId}", null, MuscleGroup.CHEST, Equipment.BARBELL)
+                ImportPreviewExercise(builtin, exercise.groups, isNew = false)
+              }
+              is SharedExerciseRef.Custom ->
+                ImportPreviewExercise(
+                  Exercise(0, null, ref.name, ref.muscleGroup, ref.equipment),
+                  exercise.groups,
+                  isNew = ref.name !in existingCustomNames,
+                )
+            }
+          },
+        )
+      }
+    return ImportPreview(plan.name, days)
+  }
+
+  override suspend fun import(plan: SharedPlan): Long? {
+    preview(plan) ?: return null
+    imported += plan
+    return nextId++
   }
 }
