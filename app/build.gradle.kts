@@ -8,20 +8,50 @@ plugins {
 }
 
 android {
+  // Pacote do código (classe R). O id publicado é o applicationId abaixo (CLAUDE.md §13, decisão 49).
   namespace = "com.example.ironflow"
   compileSdk = 37
   defaultConfig {
-    applicationId = "com.example.ironflow"
+    // Não muda depois do primeiro release: outro id é outro app, sem os dados do usuário.
+    applicationId = "io.github.mateiki.ironflow"
     minSdk = 24
     targetSdk = 37
     versionCode = 1
     versionName = "1.0"
   }
 
+  // A chave de release fica fora do repositório: propriedades ironflow.signing.* no
+  // ~/.gradle/gradle.properties (CLAUDE.md §10). Sem elas, o release sai sem assinatura (CI, checagens).
+  val releaseStoreFile = providers.gradleProperty("ironflow.signing.storeFile").orNull
+  signingConfigs {
+    if (releaseStoreFile != null) {
+      create("release") {
+        fun required(name: String) = providers.gradleProperty("ironflow.signing.$name").orNull
+          ?: error("Falta ironflow.signing.$name no ~/.gradle/gradle.properties (CLAUDE.md §10).")
+        storeFile = file(releaseStoreFile)
+        storePassword = required("storePassword")
+        keyAlias = required("keyAlias")
+        keyPassword = required("keyPassword")
+      }
+    }
+  }
+
   buildTypes {
+    debug {
+      // Debug e release convivem no mesmo aparelho; o nome "IronFlow Debug" vem de src/debug/res.
+      applicationIdSuffix = ".debug"
+    }
     release {
-      isMinifyEnabled = false
+      isMinifyEnabled = true
+      isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+      signingConfig = signingConfigs.findByName("release")
+    }
+  }
+  bundle {
+    language {
+      // O seletor de idioma por app precisa de todos os idiomas no aparelho, não só os do sistema.
+      enableSplit = false
     }
   }
   compileOptions {

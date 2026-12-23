@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Distingue o build de debug do release no mesmo aparelho (applicationIdSuffix ".debug"). -->
+    <string name="app_name" translatable="false">IronFlow Debug</string>
+</resources>
