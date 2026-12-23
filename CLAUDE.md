@@ -451,6 +451,9 @@ grade de 108 e cabe no círculo seguro de 66 dp.
   `viewModelScope` cai no `Dispatchers.Default` e os testes ficam instáveis.
 - Fakes compartilhados ficam em `app/src/test/.../testing/` (`FakeRoutineRepository`, `FakeExerciseRepository`…).
 - O CI roda build, testes unitários e lint; os testes instrumentados rodam só localmente (emulador `Small_Phone`).
+- `connectedDebugAndroidTest` desinstala o app no fim e apaga os dados do dono no emulador: faça a cópia antes e
+  restaure depois (`docs/new-machine-setup.md` §4).
+- Configurar outra máquina e ver o trabalho em andamento: `docs/new-machine-setup.md`.
 
 ## 11. Convenções de código
 
