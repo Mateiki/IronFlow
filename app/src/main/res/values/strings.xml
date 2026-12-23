@@ -263,4 +263,13 @@
     <string name="import_error_unknown_exercise">This code uses exercises this version of IronFlow does not have yet. Update the app to import it.</string>
     <string name="import_new_exercises">Added to your library: %1$s</string>
     <string name="import_not_included">The sender\'s history, progression and rest times are not included.</string>
+    <!-- Doação voluntária (CLAUDE.md decisão 54) -->
+    <string name="donation_action">Support IronFlow</string>
+    <string name="donation_action_body">Voluntary donation. It unlocks nothing: the app is the same for everyone.</string>
+    <string name="donation_title">Support IronFlow</string>
+    <string name="donation_body">IronFlow is free, with no ads and no account. If it is useful to you, a donation of any amount helps keep it in development. It is voluntary and unlocks nothing.</string>
+    <string name="donation_pix_label">PIX key (Brazil)</string>
+    <string name="donation_pix_copy">Copy PIX key</string>
+    <string name="donation_pix_copied">PIX key copied</string>
+    <string name="donation_open_page">Open donation page</string>
 </resources>

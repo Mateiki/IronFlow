@@ -21,7 +21,8 @@ de musculação.
 1. **Offline sempre.** O app não usa rede. O manifest **não declara** `android.permission.INTERNET`; se uma
    dependência adicionar essa permissão via manifest merge, remova com `tools:node="remove"`.
 2. **Os dados são do usuário e ficam no aparelho.** Sem conta, servidor, analytics ou rastreamento.
-3. **Gratuito e sem anúncios.** Nenhum SDK de anúncios ou billing.
+3. **Gratuito e sem anúncios.** Nenhum SDK de anúncios ou billing. Doação voluntária é permitida: "Apoiar o IronFlow"
+   nos Ajustes mostra uma chave PIX para copiar e um link aberto no navegador, sem liberar nenhum recurso (decisão 54).
 4. **Registro rápido no meio do treino.** Poucos toques, uso com uma mão, legível à distância de um braço.
 5. **Nunca perder dados.** Como não há backup em servidor, migrações de banco destrutivas são proibidas (ver §5).
 
@@ -484,6 +485,9 @@ grade de 108 e cabe no círculo seguro de 66 dp.
 - **Código de compartilhamento (2026-12-17):** "Compartilhar" no editor da divisão (copiar ou enviar) e "Importar
   código" na tela Divisões, com prévia antes de importar; o app aparece em "Compartilhar" para texto e acha o código
   dentro da mensagem. Formato `IF1-` com código de exemplo fixo nos testes (§7).
+- **Apoiar o IronFlow (2026-12-18):** item discreto no fim dos Ajustes, com chave PIX para copiar e link de doação.
+  Chave aleatória e página do Ko-fi (`ko-fi.com/ironflow`) preenchidas em `DonationConfig`
+  (`feature/settings/Donation.kt`, 2026-12-23); vazio esconde a opção.
 
 **Próximas funcionalidades do MVP**
 1. Registro de treino com séries (sessão a partir de um dia da rotina ou livre; DAOs de `session_exercise` e
@@ -557,6 +561,8 @@ Resolvidos na fundação: AGP 9.5.3 + Gradle 9.6.0, `gradlew` executável, teste
 | 51 | 2026-12-17 | Formato `IF1-` implementado como na decisão 17, com grupos de séries e aquecimento, IDs fixos de grupo muscular e equipamento, limites de tamanho e código de exemplo fixo nos testes | Compatível para sempre e seguro contra códigos malformados | Proposta |
 | 52 | 2026-12-17 | Importação: sempre uma divisão nova, com prévia; personalizado reaproveita o de mesmo nome (sem acento/maiúsculas) ou é criado uma vez; pré-carregado desconhecido recusa o código com "atualize o app" | Nunca duplicar a biblioteca nem gravar uma divisão pela metade | Proposta |
 | 53 | 2026-12-17 | O IronFlow recebe texto por "Compartilhar" (`ACTION_SEND` `text/plain`) e acha o código no meio da mensagem; "Enviar" usa a folha de compartilhamento do Android | Importar direto do WhatsApp sem copiar e colar | Proposta |
+| 54 | 2026-12-18 | Doação voluntária: "Apoiar o IronFlow" nos Ajustes com chave PIX para copiar e link de doação aberto no navegador. Não libera nenhum recurso, não tem lembrete nem pop-up, não usa SDK de billing; vazio esconde a opção | A política do Google Play dispensa o faturamento do Play para contribuições diretas ao criador que não dão acesso a conteúdo digital; abrir o navegador não exige a permissão INTERNET | Dono (PIX e link; texto e local: proposta) |
+| 55 | 2026-12-18 | O nome continua IronFlow. Prumo, Meso, Fulcro, Lastro, Têmpera, Pondera, Ferza, Brakko e outros foram avaliados; Ferza ficou como reserva | Vários candidatos já eram usados por apps de treino; os livres não superaram o nome atual | Dono |
 
 ## 14. Questões em aberto
 

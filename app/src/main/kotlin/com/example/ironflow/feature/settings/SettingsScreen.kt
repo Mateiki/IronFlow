@@ -36,6 +36,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -94,6 +97,7 @@ fun SettingsScreen(
       } else {
         null
       },
+    donation = DonationOptions.of(DonationConfig.PIX_KEY, DonationConfig.URL),
     modifier = modifier,
   )
 }
@@ -111,8 +115,10 @@ fun SettingsScreen(
   onRepRangeEnabledChange: (Boolean) -> Unit,
   onOpenProgressionHelp: () -> Unit,
   onOpenLanguageSettings: (() -> Unit)?,
+  donation: DonationOptions?,
   modifier: Modifier = Modifier,
 ) {
+  var showDonation by rememberSaveable { mutableStateOf(false) }
   Scaffold(
     modifier = modifier,
     topBar = { TopAppBar(title = { Text(stringResource(R.string.settings_title)) }) },
@@ -173,8 +179,20 @@ fun SettingsScreen(
           )
         }
       }
+      if (donation != null) {
+        IronFlowCard(onClick = { showDonation = true }, modifier = Modifier.fillMaxWidth()) {
+          ListItem(
+            headlineContent = { Text(stringResource(R.string.donation_action)) },
+            supportingContent = { Text(stringResource(R.string.donation_action_body)) },
+            colors = ListItemDefaults.colors(containerColor = IronFlowTheme.surfaces.card),
+          )
+        }
+      }
       AboutFooter(versionName = versionName, modifier = Modifier.fillMaxWidth().padding(top = 16.dp))
     }
+  }
+  if (showDonation && donation != null) {
+    DonationDialog(donation, onDismiss = { showDonation = false })
   }
 }
 
@@ -413,6 +431,7 @@ private fun SettingsScreenPreview() {
       onRepRangeEnabledChange = {},
       onOpenProgressionHelp = {},
       onOpenLanguageSettings = {},
+      donation = DonationOptions(pixKey = "3f2c9a1e-7b4d-4e8a-9c21-5d6f0b8e4a17", url = null),
     )
   }
 }
@@ -440,6 +459,7 @@ private fun SettingsScreenDarkPreview() {
       onRepRangeEnabledChange = {},
       onOpenProgressionHelp = {},
       onOpenLanguageSettings = null,
+      donation = null,
     )
   }
 }

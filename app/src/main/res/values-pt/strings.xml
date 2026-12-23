@@ -260,4 +260,13 @@
     <string name="import_error_unknown_exercise">Este código usa exercícios que esta versão do IronFlow ainda não tem. Atualize o app para importar.</string>
     <string name="import_new_exercises">Entram na sua biblioteca: %1$s</string>
     <string name="import_not_included">O histórico, a progressão e o descanso de quem enviou não vêm junto.</string>
+    <!-- Doação voluntária (CLAUDE.md decisão 54) -->
+    <string name="donation_action">Apoiar o IronFlow</string>
+    <string name="donation_action_body">Doação voluntária. Não libera nenhum recurso: o app é igual para todos.</string>
+    <string name="donation_title">Apoiar o IronFlow</string>
+    <string name="donation_body">O IronFlow é gratuito, sem anúncios e sem conta. Se ele é útil para você, uma doação de qualquer valor ajuda a manter o desenvolvimento. É voluntária e não libera nenhum recurso.</string>
+    <string name="donation_pix_label">Chave PIX</string>
+    <string name="donation_pix_copy">Copiar chave PIX</string>
+    <string name="donation_pix_copied">Chave PIX copiada</string>
+    <string name="donation_open_page">Abrir página de doação</string>
 </resources>
