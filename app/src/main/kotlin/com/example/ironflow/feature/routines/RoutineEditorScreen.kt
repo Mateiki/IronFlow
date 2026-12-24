@@ -8,6 +8,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +26,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -34,6 +41,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -56,13 +64,18 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -76,8 +89,18 @@ import com.example.ironflow.core.designsystem.component.liftedBorder
 import com.example.ironflow.core.designsystem.component.TextInputDialog
 import com.example.ironflow.core.designsystem.theme.IronFlowTheme
 import com.example.ironflow.core.model.ExerciseTarget
+import com.example.ironflow.core.model.SetGroup
+import com.example.ironflow.core.ui.currentLocale
+import com.example.ironflow.core.ui.formatSetGroup
 import com.example.ironflow.core.ui.formatTarget
+import com.example.ironflow.core.ui.formatWeight
+import com.example.ironflow.core.ui.symbolRes
+import com.example.ironflow.core.util.Weight
 import com.example.ironflow.core.util.WeightUnit
+import com.example.ironflow.domain.progression.ProgressionStatus
+import com.example.ironflow.domain.progression.ProgressionStep
+import com.example.ironflow.domain.progression.SetGroupKey
+import com.example.ironflow.feature.share.ShareCodeDialog
 import sh.calvin.reorderable.ReorderableColumn
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -94,6 +117,7 @@ fun RoutineEditorScreen(
     ),
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+  val shareCode by viewModel.shareCode.collectAsStateWithLifecycle()
   RoutineEditorScreen(
     uiState = uiState,
     nextDayName = { viewModel.nextDayName },
@@ -109,6 +133,11 @@ fun RoutineEditorScreen(
     onRemoveExercise = viewModel::removeExercise,
     onMoveExercise = viewModel::moveExercise,
     onMoveDay = viewModel::moveDay,
+    onApplyProgression = viewModel::applyProgression,
+    onSkipProgression = viewModel::skipProgression,
+    shareCode = shareCode,
+    onShare = viewModel::share,
+    onDismissShare = viewModel::dismissShare,
     modifier = modifier,
   )
 }
@@ -130,17 +159,24 @@ fun RoutineEditorScreen(
   onRemoveExercise: (Long) -> Unit,
   onMoveExercise: (exerciseId: Long, toIndex: Int) -> Unit,
   onMoveDay: (dayId: Long, toIndex: Int) -> Unit,
+  onApplyProgression: (dayId: Long, weights: Map<SetGroupKey, Int?>) -> Unit,
+  onSkipProgression: (dayId: Long) -> Unit,
+  shareCode: String?,
+  onShare: () -> Unit,
+  onDismissShare: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   // Diálogos abertos sobrevivem à rotação da tela.
+  var applyingWeightDayId by rememberSaveable { mutableStateOf<Long?>(null) }
   var showRenameRoutine by rememberSaveable { mutableStateOf(false) }
   var showDeleteRoutine by rememberSaveable { mutableStateOf(false) }
   var showAddDay by rememberSaveable { mutableStateOf(false) }
   var renamingDayId by rememberSaveable { mutableStateOf<Long?>(null) }
   var deletingDayId by rememberSaveable { mutableStateOf<Long?>(null) }
   var editingExerciseId by rememberSaveable { mutableStateOf<Long?>(null) }
-  // Modo de edição: só nele os dias mostram renomear e excluir. Fora dele, os cartões mostram o
-  // treino e nada mais.
+  var removingExerciseId by rememberSaveable { mutableStateOf<Long?>(null) }
+  // Modo de edição: só nele os dias mostram renomear e excluir, e os exercícios, a lixeira. Fora
+  // dele, os cartões mostram o treino e nada mais.
   var isEditing by rememberSaveable { mutableStateOf(false) }
 
   val success = uiState as? RoutineEditorUiState.Success
@@ -173,6 +209,7 @@ fun RoutineEditorScreen(
               RoutineMenu(
                 onRename = { showRenameRoutine = true },
                 onEditDays = { isEditing = true },
+                onShare = onShare,
                 onDelete = { showDeleteRoutine = true },
               )
             }
@@ -205,6 +242,7 @@ fun RoutineEditorScreen(
         DayList(
           days = uiState.days,
           weightUnit = uiState.weightUnit,
+          repRange = uiState.repRangeEnabled,
           isEditing = isEditing,
           innerPadding = innerPadding,
           onToggleDay = onToggleDay,
@@ -213,7 +251,17 @@ fun RoutineEditorScreen(
           onMoveDay = onMoveDay,
           onAddExercise = onAddExercise,
           onEditExercise = { editingExerciseId = it },
+          onRemoveExercise = { removingExerciseId = it },
           onMoveExercise = onMoveExercise,
+          // Passo de reps vai direto; o de carga abre a revisão dos pesos.
+          onApplyProgression = { day ->
+            if (day.progress?.nextStep == ProgressionStep.WEIGHT) {
+              applyingWeightDayId = day.id
+            } else {
+              onApplyProgression(day.id, emptyMap())
+            }
+          },
+          onSkipProgression = onSkipProgression,
         )
     }
   }
@@ -284,12 +332,46 @@ fun RoutineEditorScreen(
     )
   }
   success.days
+    .firstNotNullOfOrNull { day ->
+      day.exercises.firstOrNull { it.id == removingExerciseId }?.let { day to it }
+    }
+    ?.let { (day, exercise) ->
+      ConfirmDialog(
+        title = stringResource(R.string.routine_exercise_delete_confirm_title, exercise.name),
+        text = stringResource(R.string.routine_exercise_delete_confirm_body, day.name),
+        confirmLabel = stringResource(R.string.action_remove),
+        onConfirm = {
+          removingExerciseId = null
+          onRemoveExercise(exercise.id)
+        },
+        onDismiss = { removingExerciseId = null },
+      )
+    }
+  shareCode?.let { code -> ShareCodeDialog(routineName = success.routineName, code = code, onDismiss = onDismissShare) }
+  success.days
+    .firstOrNull { it.id == applyingWeightDayId && it.isProgressionDue }
+    ?.let { day ->
+      WeightProgressionDialog(
+        dayName = day.name,
+        exercises = day.exercises,
+        repDecrease = day.progress?.repDecrease ?: 0,
+        weightUnit = success.weightUnit,
+        repRange = success.repRangeEnabled,
+        onApply = { weights ->
+          applyingWeightDayId = null
+          onApplyProgression(day.id, weights)
+        },
+        onDismiss = { applyingWeightDayId = null },
+      )
+    }
+  success.days
     .firstNotNullOfOrNull { day -> day.exercises.firstOrNull { it.id == editingExerciseId } }
     ?.let { exercise ->
       TargetEditorDialog(
         exerciseName = exercise.name,
         initial = exercise.target,
         weightUnit = success.weightUnit,
+        repRange = success.repRangeEnabled,
         onSave = {
           editingExerciseId = null
           onUpdateTarget(exercise.id, it)
@@ -304,11 +386,11 @@ fun RoutineEditorScreen(
 }
 
 /**
- * Menu ⋮ da divisão. Tudo o que altera a divisão fica aqui, fora da lista, para os cartões dos dias
+ * Menu ⋮ da divisão. Tudo o que altera ou compartilha a divisão fica aqui, fora da lista, para os cartões dos dias
  * mostrarem só o treino. Excluir vem por último, separado e em vermelho.
  */
 @Composable
-private fun RoutineMenu(onRename: () -> Unit, onEditDays: () -> Unit, onDelete: () -> Unit) {
+private fun RoutineMenu(onRename: () -> Unit, onEditDays: () -> Unit, onShare: () -> Unit, onDelete: () -> Unit) {
   var expanded by remember { mutableStateOf(false) }
   Box {
     IconButton(onClick = { expanded = true }) {
@@ -332,6 +414,13 @@ private fun RoutineMenu(onRename: () -> Unit, onEditDays: () -> Unit, onDelete: 
           onEditDays()
         },
       )
+      DropdownMenuItem(
+        text = { Text(stringResource(R.string.routine_share)) },
+        onClick = {
+          expanded = false
+          onShare()
+        },
+      )
       HorizontalDivider()
       DropdownMenuItem(
         text = { Text(stringResource(R.string.routine_delete), color = MaterialTheme.colorScheme.error) },
@@ -352,6 +441,7 @@ private fun RoutineMenu(onRename: () -> Unit, onEditDays: () -> Unit, onDelete: 
 private fun DayList(
   days: List<DayUi>,
   weightUnit: WeightUnit,
+  repRange: Boolean,
   isEditing: Boolean,
   innerPadding: PaddingValues,
   onToggleDay: (Long) -> Unit,
@@ -360,7 +450,10 @@ private fun DayList(
   onMoveDay: (dayId: Long, toIndex: Int) -> Unit,
   onAddExercise: (Long) -> Unit,
   onEditExercise: (Long) -> Unit,
+  onRemoveExercise: (Long) -> Unit,
   onMoveExercise: (exerciseId: Long, toIndex: Int) -> Unit,
+  onApplyProgression: (DayUi) -> Unit,
+  onSkipProgression: (Long) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val haptic = LocalHapticFeedback.current
@@ -413,6 +506,7 @@ private fun DayList(
         DaySection(
           day = day,
           weightUnit = weightUnit,
+          repRange = repRange,
           isEditing = isEditing,
           canDelete = orderedDays.size > 1,
           isDragging = isDragging,
@@ -431,7 +525,10 @@ private fun DayList(
           onDelete = { onDeleteDay(day.id) },
           onAddExercise = { onAddExercise(day.id) },
           onEditExercise = onEditExercise,
+          onRemoveExercise = onRemoveExercise,
           onMoveExercise = onMoveExercise,
+          onApplyProgression = { onApplyProgression(day) },
+          onSkipProgression = { onSkipProgression(day.id) },
         )
       }
     }
@@ -448,6 +545,7 @@ private fun DayList(
 private fun DaySection(
   day: DayUi,
   weightUnit: WeightUnit,
+  repRange: Boolean,
   isEditing: Boolean,
   canDelete: Boolean,
   isDragging: Boolean,
@@ -460,7 +558,10 @@ private fun DaySection(
   onDelete: () -> Unit,
   onAddExercise: () -> Unit,
   onEditExercise: (Long) -> Unit,
+  onRemoveExercise: (Long) -> Unit,
   onMoveExercise: (exerciseId: Long, toIndex: Int) -> Unit,
+  onApplyProgression: () -> Unit,
+  onSkipProgression: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val haptic = LocalHapticFeedback.current
@@ -479,6 +580,21 @@ private fun DaySection(
       dragModifier = headerDragModifier,
       handleModifier = headerHandleModifier,
     )
+    // A sugestão aparece mesmo com o dia fechado: é o que muda o próximo treino.
+    AnimatedVisibility(
+      visible = day.isProgressionDue && !isDragging && !isEditing,
+      enter = expandVertically() + fadeIn(),
+      exit = shrinkVertically() + fadeOut(),
+    ) {
+      day.progress?.let { progress ->
+        ProgressionBanner(
+          dayName = day.name,
+          status = progress,
+          onApply = onApplyProgression,
+          onSkip = onSkipProgression,
+        )
+      }
+    }
     AnimatedVisibility(
       visible = day.isExpanded && !isDragging,
       enter = expandVertically() + fadeIn(),
@@ -509,7 +625,10 @@ private fun DaySection(
             ReorderableItem {
               ExerciseRow(
                 item = item,
+                dayName = day.name,
                 weightUnit = weightUnit,
+                repRange = repRange,
+                isEditing = isEditing,
                 showDivider = index > 0,
                 isDragging = isExerciseDragging,
                 rowDragModifier =
@@ -527,6 +646,7 @@ private fun DaySection(
                     onDragStopped = { haptic.performHapticFeedback(HapticFeedbackType.GestureEnd) },
                   ),
                 onEdit = { onEditExercise(item.id) },
+                onRemove = { onRemoveExercise(item.id) },
                 onMoveUp = if (index > 0) ({ onMoveExercise(item.id, index - 1) }) else null,
                 onMoveDown =
                   if (index < orderedExercises.lastIndex) ({ onMoveExercise(item.id, index + 1) }) else null,
@@ -612,11 +732,7 @@ private fun DayHeader(
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
       )
-      Text(
-        text = exerciseCountText(day.exercises.size),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
+      DaySubtitle(day)
     }
     // Entram deslizando da direita ao abrir a edição e saem ao concluir.
     AnimatedVisibility(visible = isEditing) {
@@ -651,6 +767,184 @@ private fun DayHeader(
 }
 
 /**
+ * "4 exercícios" e, com a progressão ligada, os treinos do passo atual: "· 3/4 treinos", em âmbar
+ * quando o passo está pronto.
+ */
+@Composable
+private fun DaySubtitle(day: DayUi) {
+  val progress = day.progress
+  val separator = stringResource(R.string.target_separator)
+  val progressText =
+    progress?.let {
+      pluralStringResource(R.plurals.day_progress, it.workoutsNeeded, it.workoutsDone.coerceAtMost(it.workoutsNeeded), it.workoutsNeeded)
+    }
+  val amber = MaterialTheme.colorScheme.tertiary
+  val text = buildAnnotatedString {
+    append(exerciseCountText(day.exercises.size))
+    if (progressText != null) {
+      append(separator)
+      if (day.isProgressionDue) withStyle(SpanStyle(color = amber)) { append(progressText) } else append(progressText)
+    }
+  }
+  Text(text = text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/**
+ * Sugestão de progressão do dia, em âmbar (a cor de sugestões, CLAUDE.md §8). "Aplicar" muda os
+ * alvos (no passo de carga, depois de revisar os pesos); "Pular" só recomeça a contagem.
+ */
+@Composable
+private fun ProgressionBanner(
+  dayName: String,
+  status: ProgressionStatus,
+  onApply: () -> Unit,
+  onSkip: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val amber = MaterialTheme.colorScheme.tertiary
+  val isWeightStep = status.nextStep == ProgressionStep.WEIGHT
+  Column(
+    modifier =
+      modifier
+        .fillMaxWidth()
+        .padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
+        .background(amber.copy(alpha = 0.10f), MaterialTheme.shapes.medium)
+        .border(1.dp, amber.copy(alpha = 0.55f), MaterialTheme.shapes.medium)
+        .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp),
+    verticalArrangement = Arrangement.spacedBy(4.dp),
+  ) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+      Icon(painterResource(R.drawable.ic_trending_up), contentDescription = null, tint = amber)
+      Spacer(Modifier.width(8.dp))
+      Text(
+        text =
+          stringResource(if (isWeightStep) R.string.progression_due_weight_title else R.string.progression_due_reps_title),
+        style = MaterialTheme.typography.titleMedium,
+        color = amber,
+      )
+    }
+    Text(
+      text =
+        if (isWeightStep) {
+          pluralStringResource(R.plurals.progression_due_weight_body, status.repSteps, status.repSteps, status.repDecrease)
+        } else {
+          pluralStringResource(R.plurals.progression_due_reps_body, status.workoutsDone, status.workoutsDone, dayName)
+        },
+      modifier = Modifier.padding(end = 8.dp),
+      style = MaterialTheme.typography.bodyMedium,
+    )
+    Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      TextButton(onClick = onSkip, modifier = Modifier.heightIn(min = 48.dp)) {
+        Text(stringResource(R.string.progression_skip), color = MaterialTheme.colorScheme.onSurfaceVariant)
+      }
+      Button(
+        onClick = onApply,
+        modifier = Modifier.heightIn(min = 48.dp),
+        colors =
+          ButtonDefaults.buttonColors(containerColor = amber, contentColor = MaterialTheme.colorScheme.onTertiary),
+      ) {
+        Text(stringResource(R.string.progression_apply))
+      }
+    }
+  }
+}
+
+/**
+ * Revisão do passo de carga: cada grupo de séries de trabalho vem com a carga +10% sugerida, que o
+ * usuário troca pelo peso que existe (24,2 kg → 24 kg). Campo vazio deixa o grupo sem carga. O
+ * aquecimento não aparece: ele não muda.
+ */
+@Composable
+private fun WeightProgressionDialog(
+  dayName: String,
+  exercises: List<RoutineExerciseUi>,
+  repDecrease: Int,
+  weightUnit: WeightUnit,
+  repRange: Boolean,
+  onApply: (Map<SetGroupKey, Int?>) -> Unit,
+  onDismiss: () -> Unit,
+) {
+  val locale = currentLocale()
+  // Um campo por grupo de trabalho, na ordem da tela.
+  val fields = remember(exercises) {
+    exercises.flatMap { exercise ->
+      exercise.target.groups.withIndex().filterNot { it.value.isWarmup }.map { (index, group) ->
+        WeightField(exercise, SetGroupKey(exercise.id, index), group, exercise.suggestedWeights.getOrNull(index))
+      }
+    }
+  }
+  var texts by rememberSaveable {
+    mutableStateOf(fields.map { field -> field.suggested?.let { Weight.format(it, weightUnit, locale) }.orEmpty() })
+  }
+  var invalid by rememberSaveable { mutableStateOf(emptyList<Int>()) }
+  val unitSymbol = stringResource(weightUnit.symbolRes())
+  val submit = {
+    val parsed = texts.map { text -> if (text.isBlank()) null else Weight.parse(text, weightUnit) }
+    invalid = texts.indices.filter { texts[it].isNotBlank() && parsed[it] == null }
+    if (invalid.isEmpty()) onApply(fields.indices.associate { fields[it].key to parsed[it] })
+  }
+
+  AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text(stringResource(R.string.progression_weight_dialog_title, dayName)) },
+    text = {
+      Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+          stringResource(R.string.progression_weight_dialog_body, repDecrease),
+          style = MaterialTheme.typography.bodyMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        fields.forEachIndexed { index, field ->
+          Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            // O nome do exercício só no primeiro grupo dele.
+            if (index == 0 || fields[index - 1].exercise.id != field.exercise.id) {
+              Text(field.exercise.name, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleMedium)
+            }
+            val sets = formatSetGroup(field.group.copy(weightGrams = null), weightUnit, repRange)
+            Text(
+              text =
+                field.group.weightGrams?.let {
+                  stringResource(R.string.progression_weight_group_before, sets, formatWeight(it, weightUnit))
+                } ?: stringResource(R.string.progression_weight_group_before_none, sets),
+              style = MaterialTheme.typography.bodyMedium,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedTextField(
+              value = texts[index],
+              onValueChange = { value ->
+                texts = texts.toMutableList().also { it[index] = value }
+                invalid = invalid - index
+              },
+              modifier = Modifier.fillMaxWidth(),
+              label = { Text(stringResource(R.string.progression_weight_field, unitSymbol)) },
+              singleLine = true,
+              isError = index in invalid,
+              supportingText =
+                if (index in invalid) {
+                  { Text(stringResource(R.string.error_weight_invalid)) }
+                } else {
+                  null
+                },
+              keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            )
+          }
+        }
+      }
+    },
+    confirmButton = { TextButton(onClick = submit) { Text(stringResource(R.string.progression_apply)) } },
+    dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+  )
+}
+
+/** Um campo da revisão de carga: o grupo [key] de [exercise] e a carga +10% sugerida. */
+private data class WeightField(
+  val exercise: RoutineExerciseUi,
+  val key: SetGroupKey,
+  val group: SetGroup,
+  val suggested: Int?,
+)
+
+/**
  * Alça de duas linhas: arrasta na hora, sem precisar segurar. Decorativa para o leitor de tela, que
  * usa as ações de mover.
  */
@@ -667,18 +961,23 @@ private fun DragHandle(modifier: Modifier = Modifier) {
 
 /**
  * Exercício do dia. Tocar abre o alvo; segurar em qualquer parte, ou arrastar a alça de duas linhas,
- * muda a ordem. Enquanto é arrastado, a linha sobe com sombra e borda teal.
+ * muda a ordem. Enquanto é arrastado, a linha sobe com sombra e borda teal. No modo de edição, a
+ * lixeira vermelha entra antes da alça; tocar nela pede confirmação, sem abrir o alvo.
  */
 @Composable
 @Suppress("ModifierParameter") // O modificador de arrastar vai na alça, não na raiz.
 private fun ExerciseRow(
   item: RoutineExerciseUi,
+  dayName: String,
   weightUnit: WeightUnit,
+  repRange: Boolean,
+  isEditing: Boolean,
   showDivider: Boolean,
   isDragging: Boolean,
   rowDragModifier: Modifier,
   handleDragModifier: Modifier,
   onEdit: () -> Unit,
+  onRemove: () -> Unit,
   onMoveUp: (() -> Unit)?,
   onMoveDown: (() -> Unit)?,
   modifier: Modifier = Modifier,
@@ -724,10 +1023,21 @@ private fun ExerciseRow(
         ) {
           Text(item.name, style = MaterialTheme.typography.titleMedium)
           Text(
-            text = formatTarget(item.target, weightUnit),
+            text = formatTarget(item.target, weightUnit, repRange),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
+        }
+        AnimatedVisibility(visible = isEditing) {
+          IconButton(
+            onClick = onRemove,
+            colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.error),
+          ) {
+            Icon(
+              painterResource(R.drawable.ic_delete),
+              contentDescription = stringResource(R.string.routine_exercise_delete_action, item.name, dayName),
+            )
+          }
         }
         DragHandle(handleDragModifier)
       }
@@ -761,10 +1071,22 @@ private val PreviewState =
           name = "Treino A",
           exercises =
             listOf(
-              RoutineExerciseUi(1, "Supino reto com barra", ExerciseTarget(4, 6, 8, 60_000, 120)),
+              RoutineExerciseUi(
+                1,
+                "Supino reto com barra",
+                ExerciseTarget(
+                  groups =
+                    listOf(
+                      SetGroup(sets = 1, repsMin = 12, repsMax = 12, weightGrams = 30_000, isWarmup = true),
+                      SetGroup(sets = 3, repsMin = 8, repsMax = 8, weightGrams = 60_000),
+                    ),
+                  restSeconds = 120,
+                ),
+              ),
               RoutineExerciseUi(2, "Crucifixo com halteres", ExerciseTarget(3, 10, 12, null, null)),
             ),
           isExpanded = true,
+          progress = ProgressionStatus(workoutsDone = 3, workoutsNeeded = 3, nextStep = ProgressionStep.REPS),
         ),
         DayUi(id = 2, name = "Treino B", exercises = emptyList(), isExpanded = true),
         DayUi(
@@ -795,6 +1117,11 @@ private fun PreviewContent() {
     onRemoveExercise = {},
     onMoveExercise = { _, _ -> },
     onMoveDay = { _, _ -> },
+    onApplyProgression = { _, _ -> },
+    onSkipProgression = {},
+    shareCode = null,
+    onShare = {},
+    onDismissShare = {},
   )
 }
 

@@ -109,6 +109,10 @@ object BuiltinExercises {
     )
 
   private val byKey: Map<String, BuiltinExercise> = all.associateBy { it.key }
+  private val byShareId: Map<Int, BuiltinExercise> = all.associateBy { it.shareId }
 
   fun byKey(key: String): BuiltinExercise? = byKey[key]
+
+  /** Exercício pelo ID do código de compartilhamento; nulo se o código vem de um catálogo mais novo. */
+  fun byShareId(shareId: Int): BuiltinExercise? = byShareId[shareId]
 }

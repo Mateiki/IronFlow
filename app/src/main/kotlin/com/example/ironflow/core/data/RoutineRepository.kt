@@ -7,14 +7,20 @@ import com.example.ironflow.core.database.dao.RoutineWithDays
 import com.example.ironflow.core.database.entity.RoutineDayEntity
 import com.example.ironflow.core.database.entity.RoutineEntity
 import com.example.ironflow.core.database.entity.RoutineExerciseEntity
+import com.example.ironflow.core.database.entity.RoutineSetGroupEntity
+import com.example.ironflow.core.model.DayOption
+import com.example.ironflow.core.model.DayProgression
 import com.example.ironflow.core.model.ExerciseTarget
 import com.example.ironflow.core.model.Routine
 import com.example.ironflow.core.model.RoutineDay
+import com.example.ironflow.core.model.RoutineDayOptions
 import com.example.ironflow.core.model.RoutineExercise
 import com.example.ironflow.core.model.RoutineSummary
+import com.example.ironflow.core.model.SetGroup
 import com.example.ironflow.core.util.TimeProvider
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
 interface RoutineRepository {
@@ -48,6 +54,21 @@ interface RoutineRepository {
 
   /** Leva o dia para a posição [toIndex] da divisão (0 = primeiro); os demais se ajustam. */
   suspend fun moveDay(dayId: Long, toIndex: Int)
+
+  /** Divisões com os dias, para escolher no calendário o treino realizado. */
+  fun observeDayOptions(): Flow<List<RoutineDayOptions>>
+
+  /**
+   * Aplica um passo da progressão de carga no dia: grava os alvos novos ([targets], por ID do
+   * exercício na rotina) e [repSteps], e a contagem do próximo passo recomeça dos treinos já feitos.
+   */
+  suspend fun applyProgressionStep(dayId: Long, targets: Map<Long, ExerciseTarget>, repSteps: Int)
+
+  /** Pula o passo: a contagem recomeça; os alvos e o ponto do ciclo ficam como estão. */
+  suspend fun skipProgressionStep(dayId: Long)
+
+  /** A contagem de todos os dias recomeça dos treinos já registrados (ao ligar a progressão). */
+  suspend fun restartProgressionCounts()
 }
 
 class DefaultRoutineRepository
@@ -64,7 +85,9 @@ constructor(
     }
 
   override fun observeRoutine(id: Long): Flow<Routine?> =
-    dao.observeRoutine(id).map { it?.toModel() }
+    combine(dao.observeRoutine(id), dao.observeDayWorkoutCounts(id)) { routine, counts ->
+      routine?.toModel(counts.associate { it.dayId to it.count })
+    }
 
   override suspend fun createRoutine(name: String, firstDayName: String): Long =
     database.withTransaction {
@@ -111,13 +134,10 @@ constructor(
             dayId = dayId,
             exerciseId = exerciseId,
             position = dao.nextExercisePosition(dayId),
-            targetSets = target.sets,
-            targetRepsMin = target.repsMin,
-            targetRepsMax = target.repsMax,
-            targetWeightGrams = target.weightGrams,
             restSeconds = target.restSeconds,
           )
         )
+      dao.insertSetGroups(target.toGroupEntities(id))
       dao.touchRoutine(day.routineId, timeProvider.nowMillis())
       id
     }
@@ -125,14 +145,7 @@ constructor(
   override suspend fun updateTarget(routineExerciseId: Long, target: ExerciseTarget) =
     database.withTransaction {
       val entry = dao.getRoutineExercise(routineExerciseId) ?: return@withTransaction
-      dao.updateTarget(
-        id = routineExerciseId,
-        sets = target.sets,
-        repsMin = target.repsMin,
-        repsMax = target.repsMax,
-        weightGrams = target.weightGrams,
-        restSeconds = target.restSeconds,
-      )
+      dao.replaceTarget(routineExerciseId, target.restSeconds, target.toGroupEntities(routineExerciseId))
       touchRoutineOfDay(entry.dayId)
     }
 
@@ -165,6 +178,38 @@ constructor(
       dao.touchRoutine(day.routineId, timeProvider.nowMillis())
     }
 
+  override fun observeDayOptions(): Flow<List<RoutineDayOptions>> =
+    dao.observeDayOptions().map { rows ->
+      rows
+        .groupBy { it.routineId }
+        .map { (routineId, days) ->
+          RoutineDayOptions(
+            routineId = routineId,
+            routineName = days.first().routineName,
+            days = days.map { DayOption(it.dayId, it.dayName) },
+          )
+        }
+    }
+
+  override suspend fun applyProgressionStep(dayId: Long, targets: Map<Long, ExerciseTarget>, repSteps: Int) =
+    database.withTransaction {
+      val day = dao.getDay(dayId) ?: return@withTransaction
+      val dayExerciseIds = dao.getDayExercises(dayId).mapTo(mutableSetOf()) { it.id }
+      targets
+        .filterKeys { it in dayExerciseIds }
+        .forEach { (id, target) -> dao.replaceTarget(id, target.restSeconds, target.toGroupEntities(id)) }
+      dao.setDayProgression(dayId, repSteps, baseline = dao.countDayWorkouts(dayId))
+      dao.touchRoutine(day.routineId, timeProvider.nowMillis())
+    }
+
+  override suspend fun skipProgressionStep(dayId: Long) =
+    database.withTransaction {
+      val day = dao.getDay(dayId) ?: return@withTransaction
+      dao.setDayProgression(dayId, day.progressionRepSteps, baseline = dao.countDayWorkouts(dayId))
+    }
+
+  override suspend fun restartProgressionCounts() = dao.restartAllProgressionCounts()
+
   /**
    * A lista com o item que atende [predicate] levado para [toIndex] (limitado ao tamanho da lista).
    * Nulo se o item não existe ou já está lá.
@@ -183,7 +228,7 @@ constructor(
   }
 }
 
-private fun RoutineWithDays.toModel(): Routine =
+private fun RoutineWithDays.toModel(workoutCounts: Map<Long, Int>): Routine =
   Routine(
     id = routine.id,
     name = routine.name,
@@ -191,9 +236,12 @@ private fun RoutineWithDays.toModel(): Routine =
       days
         .sortedWith(compareBy({ it.day.position }, { it.day.id }))
         .map { dayWithExercises ->
+          val day = dayWithExercises.day
           RoutineDay(
-            id = dayWithExercises.day.id,
-            name = dayWithExercises.day.name,
+            id = day.id,
+            name = day.name,
+            completedWorkouts = workoutCounts[day.id] ?: 0,
+            progression = DayProgression(day.progressionRepSteps, day.progressionBaseline),
             exercises =
               dayWithExercises.exercises
                 .sortedWith(compareBy({ it.routineExercise.position }, { it.routineExercise.id }))
@@ -202,16 +250,36 @@ private fun RoutineWithDays.toModel(): Routine =
                   RoutineExercise(
                     id = entity.id,
                     exercise = item.exercise.toModel(),
-                    target =
-                      ExerciseTarget(
-                        sets = entity.targetSets,
-                        repsMin = entity.targetRepsMin,
-                        repsMax = entity.targetRepsMax,
-                        weightGrams = entity.targetWeightGrams,
-                        restSeconds = entity.restSeconds,
-                      ),
+                    target = targetOf(entity, item.groups),
                   )
                 },
           )
         },
   )
+
+/** Um exercício sem grupos não deveria existir; se aparecer, mostra o alvo padrão em vez de quebrar. */
+private fun targetOf(entity: RoutineExerciseEntity, groups: List<RoutineSetGroupEntity>): ExerciseTarget {
+  val ordered =
+    groups
+      .sortedWith(compareBy({ it.position }, { it.id }))
+      .take(ExerciseTarget.MAX_GROUPS)
+      .map { SetGroup(it.sets, it.repsMin, it.repsMax, it.weightGrams, it.isWarmup) }
+  return if (ordered.isEmpty()) {
+    ExerciseTarget(restSeconds = entity.restSeconds)
+  } else {
+    ExerciseTarget(groups = ordered, restSeconds = entity.restSeconds)
+  }
+}
+
+internal fun ExerciseTarget.toGroupEntities(routineExerciseId: Long): List<RoutineSetGroupEntity> =
+  groups.mapIndexed { index, group ->
+    RoutineSetGroupEntity(
+      routineExerciseId = routineExerciseId,
+      position = index,
+      sets = group.sets,
+      repsMin = group.repsMin,
+      repsMax = group.repsMax,
+      weightGrams = group.weightGrams,
+      isWarmup = group.isWarmup,
+    )
+  }

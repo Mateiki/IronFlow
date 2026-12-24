@@ -15,3 +15,11 @@ import kotlinx.serialization.Serializable
 @Serializable data class ExercisePickerKey(val dayId: Long) : NavKey
 
 @Serializable data object SettingsKey : NavKey
+
+@Serializable data object CalendarKey : NavKey
+
+/** Explicação da progressão de carga, aberta pelo "?" nos Ajustes. */
+@Serializable data object ProgressionHelpKey : NavKey
+
+/** Importar uma divisão por código de compartilhamento. O texto colado fica no ViewModel da tela. */
+@Serializable data object ImportCodeKey : NavKey

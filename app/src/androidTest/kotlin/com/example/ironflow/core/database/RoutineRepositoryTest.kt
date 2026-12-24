@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.ironflow.core.data.DefaultRoutineRepository
 import com.example.ironflow.core.database.entity.ExerciseEntity
 import com.example.ironflow.core.model.ExerciseTarget
+import com.example.ironflow.core.model.SetGroup
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -71,6 +72,33 @@ class RoutineRepositoryTest {
     assertEquals(listOf("Remada", "Agachamento", "Supino"), exercises.map { it.exercise.customName })
     assertEquals(target, exercises.last().target)
   }
+
+  @Test
+  fun setGroups_keepTheirOrderAndCanBeReplaced() = runTest {
+    val id = repository.createRoutine("Treino", "A")
+    val day = repository.observeRoutine(id).first()?.days?.single()?.id ?: error("sem dia")
+    val supino = requireNotNull(repository.addExercise(day, exercise("Supino")))
+    val warmup = SetGroup(sets = 1, repsMin = 12, repsMax = 12, weightGrams = 30_000, isWarmup = true)
+    val working = SetGroup(sets = 3, repsMin = 8, repsMax = 8, weightGrams = 60_000)
+    val drop = SetGroup(sets = 1, repsMin = 15, repsMax = 20, weightGrams = 40_000)
+
+    repository.updateTarget(supino, ExerciseTarget(listOf(warmup, working, drop), restSeconds = 90))
+    assertEquals(ExerciseTarget(listOf(warmup, working, drop), restSeconds = 90), targetOf(id))
+
+    // Salvar de novo troca todos os grupos: nada sobra do alvo anterior.
+    repository.updateTarget(supino, ExerciseTarget(listOf(working)))
+    assertEquals(ExerciseTarget(listOf(working)), targetOf(id))
+
+    // Remover o exercício apaga os grupos dele em cascata.
+    repository.removeExercise(supino)
+    database.openHelper.readableDatabase.query("SELECT COUNT(*) FROM routine_set_group").use {
+      it.moveToFirst()
+      assertEquals(0, it.getInt(0))
+    }
+  }
+
+  private suspend fun targetOf(routineId: Long): ExerciseTarget? =
+    repository.observeRoutine(routineId).first()?.days?.single()?.exercises?.single()?.target
 
   @Test
   fun moveDay_reordersTheSplit() = runTest {

@@ -1,5 +1,6 @@
 package com.example.ironflow
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -17,18 +18,25 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ironflow.core.designsystem.theme.IronFlowTheme
 import com.example.ironflow.core.model.ThemeMode
+import com.example.ironflow.feature.share.SharedTextInbox
 import com.example.ironflow.navigation.IronFlowApp
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
   private val viewModel: MainActivityViewModel by viewModels()
 
+  @Inject lateinit var sharedTextInbox: SharedTextInbox
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
+    // Recriada (rotação, processo encerrado): a pilha e o texto da importação já foram restaurados.
+    if (savedInstanceState == null) receiveSharedText(intent)
     enableEdgeToEdge()
     setContent {
       val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+      val sharedText by sharedTextInbox.pending.collectAsStateWithLifecycle()
       val darkTheme =
         when (themeMode) {
           ThemeMode.SYSTEM -> isSystemInDarkTheme()
@@ -45,10 +53,21 @@ class MainActivity : ComponentActivity() {
       }
       IronFlowTheme(darkTheme = darkTheme) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-          IronFlowApp()
+          IronFlowApp(hasSharedText = sharedText != null)
         }
       }
     }
+  }
+
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    receiveSharedText(intent)
+  }
+
+  /** "Compartilhar → IronFlow" com texto (a mensagem com o código): vai para a tela de importação. */
+  private fun receiveSharedText(intent: Intent?) {
+    if (intent?.action != Intent.ACTION_SEND || intent.type?.startsWith("text/plain") != true) return
+    intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.let(sharedTextInbox::put)
   }
 
   private companion object {
